@@ -33,7 +33,7 @@ body:
     id: tfm
     attributes:
       label: Target framework
-      options: ["net11.0", "net10.0", "net9.0", "netstandard2.1", "netstandard2.0", "other"]
+      options: ["net11.0", "net10.0", "netstandard2.1", "netstandard2.0", "other"]
     validations:
       required: true
   - type: input
