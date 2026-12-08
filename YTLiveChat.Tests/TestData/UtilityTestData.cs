@@ -76,15 +76,14 @@ internal static class UtilityTestData
     {
         string[] actionJsons =
         [
-            .. itemObjectJsons.Select(itemJson =>
-                $$"""
-                    {
-                      "addChatItemAction": {
-                        "item": {{itemJson}},
-                        "clientId": "CLIENT_ID_PLACEHOLDER_{{Guid.NewGuid().ToString("N")[..8]}}"
-                      }
-                    }
-                    """
+            .. itemObjectJsons.Select(itemJson => $$"""
+                {
+                  "addChatItemAction": {
+                    "item": {{itemJson}},
+                    "clientId": "CLIENT_ID_PLACEHOLDER_{{Guid.NewGuid().ToString("N")[..8]}}"
+                  }
+                }
+                """
             ),
         ];
 

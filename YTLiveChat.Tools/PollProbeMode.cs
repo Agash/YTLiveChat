@@ -112,8 +112,7 @@ internal static class PollProbeMode
                 next?.InvalidationContinuationData is not null ? "invalidation"
                 : next?.TimedContinuationData is not null ? "timed"
                 : "none";
-            int timeout =
-                next?.InvalidationContinuationData?.TimeoutMs
+            int timeout = next?.InvalidationContinuationData?.TimeoutMs
                 ?? next?.TimedContinuationData?.TimeoutMs
                 ?? 0;
             int actions = response?.ContinuationContents?.LiveChatContinuation?.Actions?.Count ?? 0;
