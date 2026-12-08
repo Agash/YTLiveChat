@@ -430,8 +430,7 @@ static void TryDumpRenderer(
 
     if (options.FilterSubtext != null)
     {
-        string? headerSubtext =
-            LogReader.TryGetSimpleText(rendererValue, "headerSubtext")
+        string? headerSubtext = LogReader.TryGetSimpleText(rendererValue, "headerSubtext")
             ?? LogReader.TryGetRunsAsPlainText(rendererValue, "headerSubtext")
             ?? LogReader.TryGetSimpleText(rendererValue, "headerPrimaryText")
             ?? LogReader.TryGetRunsAsPlainText(rendererValue, "headerPrimaryText");

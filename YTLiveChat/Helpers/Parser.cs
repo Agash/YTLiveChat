@@ -933,8 +933,7 @@ internal static partial class Parser
                 {
                     Url = emojiRun.Emoji.Image?.Thumbnails?.LastOrDefault()?.Url ?? string.Empty,
                     IsCustomEmoji = emojiRun.Emoji.IsCustomEmoji,
-                    Alt =
-                        emojiRun.Emoji.Shortcuts?.FirstOrDefault()
+                    Alt = emojiRun.Emoji.Shortcuts?.FirstOrDefault()
                         ?? emojiRun.Emoji.SearchTerms?.FirstOrDefault(),
                     EmojiText = emojiRun.Emoji.IsCustomEmoji
                         ? (
@@ -1117,8 +1116,7 @@ internal static partial class Parser
             if (isTickerAction)
             {
                 tickerOuterItem = action.AddLiveChatTickerItemAction?.Item;
-                tickerOuterId =
-                    tickerOuterItem?.LiveChatTickerSponsorItemRenderer?.Id
+                tickerOuterId = tickerOuterItem?.LiveChatTickerSponsorItemRenderer?.Id
                     ?? tickerOuterItem?.LiveChatTickerPaidMessageItemRenderer?.Id
                     ?? tickerOuterItem?.LiveChatTickerPaidStickerItemRenderer?.Id;
             }
@@ -1140,20 +1138,24 @@ internal static partial class Parser
         // on the nested show-item renderer, so we resolve them as fallbacks.
         // authorUsername is the primary source; authorPhoto.accessibility.accessibilityData.label
         // carries the same @handle as a secondary path (observed on all ticker paid-message outer items).
-        string? tickerChannelHandle =
-            tickerOuterItem?.LiveChatTickerPaidMessageItemRenderer?.AuthorUsername?.Text
+        string? tickerChannelHandle = tickerOuterItem
+            ?.LiveChatTickerPaidMessageItemRenderer
+            ?.AuthorUsername
+            ?.Text
             ?? tickerOuterItem
                 ?.LiveChatTickerPaidMessageItemRenderer
                 ?.AuthorPhoto
                 ?.Accessibility
                 ?.AccessibilityData
                 ?.Label;
-        string? tickerChannelId =
-            tickerOuterItem?.LiveChatTickerPaidMessageItemRenderer?.AuthorExternalChannelId
+        string? tickerChannelId = tickerOuterItem
+            ?.LiveChatTickerPaidMessageItemRenderer
+            ?.AuthorExternalChannelId
             ?? tickerOuterItem?.LiveChatTickerSponsorItemRenderer?.AuthorExternalChannelId
             ?? tickerOuterItem?.LiveChatTickerPaidStickerItemRenderer?.AuthorExternalChannelId;
-        ThumbnailList? tickerThumbnailList =
-            tickerOuterItem?.LiveChatTickerPaidMessageItemRenderer?.AuthorPhoto
+        ThumbnailList? tickerThumbnailList = tickerOuterItem
+            ?.LiveChatTickerPaidMessageItemRenderer
+            ?.AuthorPhoto
             ?? tickerOuterItem?.LiveChatTickerSponsorItemRenderer?.SponsorPhoto
             ?? tickerOuterItem?.LiveChatTickerPaidStickerItemRenderer?.AuthorPhoto;
 
@@ -1161,8 +1163,7 @@ internal static partial class Parser
         {
             Name = baseRenderer.AuthorName?.Text ?? "Unknown Author",
             ChannelId = baseRenderer.AuthorExternalChannelId ?? tickerChannelId ?? string.Empty,
-            Thumbnail =
-                baseRenderer.AuthorPhoto?.Thumbnails?.ToImage(baseRenderer.AuthorName?.Text)
+            Thumbnail = baseRenderer.AuthorPhoto?.Thumbnails?.ToImage(baseRenderer.AuthorName?.Text)
                 ?? tickerThumbnailList?.Thumbnails?.ToImage(baseRenderer.AuthorName?.Text),
             ChannelHandle = tickerChannelHandle,
         };
@@ -1186,8 +1187,7 @@ internal static partial class Parser
                             badgeContainer.LiveChatAuthorBadgeRenderer?.CustomThumbnail.Thumbnails?.ToImage(
                                 badgeContainer.LiveChatAuthorBadgeRenderer?.Tooltip
                             ),
-                        Label =
-                            badgeContainer.LiveChatAuthorBadgeRenderer?.Tooltip
+                        Label = badgeContainer.LiveChatAuthorBadgeRenderer?.Tooltip
                             ?? badgeContainer
                                 .LiveChatAuthorBadgeRenderer
                                 ?.Accessibility
@@ -1533,8 +1533,7 @@ internal static partial class Parser
                                         badgeContainer.LiveChatAuthorBadgeRenderer?.CustomThumbnail.Thumbnails?.ToImage(
                                             badgeContainer.LiveChatAuthorBadgeRenderer?.Tooltip
                                         ),
-                                    Label =
-                                        badgeContainer.LiveChatAuthorBadgeRenderer?.Tooltip
+                                    Label = badgeContainer.LiveChatAuthorBadgeRenderer?.Tooltip
                                         ?? badgeContainer
                                             .LiveChatAuthorBadgeRenderer
                                             ?.Accessibility
@@ -1665,8 +1664,8 @@ internal static partial class Parser
                     }
                 }
 
-                membershipInfo.GifterUsername =
-                    HandleFromRuns(giftRedemption.Message?.Runs) ?? gifterName;
+                membershipInfo.GifterUsername = HandleFromRuns(giftRedemption.Message?.Runs)
+                    ?? gifterName;
                 break;
         }
 
@@ -1770,8 +1769,7 @@ internal static partial class Parser
 
         Continuation? nextContinuation =
             response?.ContinuationContents?.LiveChatContinuation?.Continuations?.FirstOrDefault();
-        string? continuationToken =
-            nextContinuation?.InvalidationContinuationData?.Continuation
+        string? continuationToken = nextContinuation?.InvalidationContinuationData?.Continuation
             ?? nextContinuation?.TimedContinuationData?.Continuation;
         if (string.IsNullOrEmpty(continuationToken))
         {
@@ -1789,8 +1787,7 @@ internal static partial class Parser
     public static Contracts.Models.PollItem? ToPollItem(this Action action)
     {
         bool isNew = action.ShowLiveChatActionPanelAction != null;
-        PollRenderer? pollRenderer =
-            action.UpdateLiveChatPollAction?.PollToUpdate?.PollRenderer
+        PollRenderer? pollRenderer = action.UpdateLiveChatPollAction?.PollToUpdate?.PollRenderer
             ?? action
                 .ShowLiveChatActionPanelAction
                 ?.PanelToShow
@@ -2066,8 +2063,7 @@ internal static partial class Parser
                     author.Badge ??= new Contracts.Models.Badge
                     {
                         Thumbnail = badge.CustomThumbnail.Thumbnails?.ToImage(),
-                        Label =
-                            badge.Tooltip
+                        Label = badge.Tooltip
                             ?? badge.Accessibility?.AccessibilityData?.Label
                             ?? "Member",
                     };
@@ -2087,8 +2083,8 @@ internal static partial class Parser
             }
         }
 
-        Contracts.Models.MessagePart[] messageParts =
-            textRenderer.Message?.Runs?.ToMessageParts() ?? [];
+        Contracts.Models.MessagePart[] messageParts = textRenderer.Message?.Runs?.ToMessageParts()
+            ?? [];
 
         DateTimeOffset timestamp = (timeProvider ?? TimeProvider.System).GetUtcNow();
         if (long.TryParse(textRenderer.TimestampUsec, out long tsUsec))

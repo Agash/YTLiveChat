@@ -31,8 +31,7 @@ internal static class SnapshotMode
                 : null;
         string? liveId = handle is null && channelId is null ? options.Target : null;
 
-        string outputDir =
-            options.OutputDir
+        string outputDir = options.OutputDir
             ?? Path.GetFullPath(
                 Path.Combine(
                     AppContext.BaseDirectory,

@@ -248,13 +248,10 @@ builder.Logging.SetMinimumLevel(LogLevel.Warning);
 builder.Logging.AddFilter("YTLiveChat.Services.YTLiveChat", LogLevel.Information);
 builder.Logging.AddFilter("YTLiveChat.Example.ChatMonitorService", LogLevel.Information);
 
-_ = builder.Services.AddHttpClient(
-    "YTLiveChatExample",
-    (serviceProvider, httpClient) =>
-    {
-        httpClient.BaseAddress = new Uri("https://www.youtube.com");
-    }
-);
+_ = builder.Services.AddHttpClient("YTLiveChatExample", (serviceProvider, httpClient) =>
+{
+    httpClient.BaseAddress = new Uri("https://www.youtube.com");
+});
 
 builder.Services.AddSingleton<IReadOnlyList<ExampleRunOptions>>(runOptionsList);
 builder.Services.AddHostedService<ChatMonitorService>();

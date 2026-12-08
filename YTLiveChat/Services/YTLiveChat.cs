@@ -172,8 +172,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
 
         // Configure debug logging based on options
         _isDebugLoggingEnabled = _options.DebugLogReceivedJsonItems;
-        _debugLogFilePath =
-            _options.DebugLogFilePath
+        _debugLogFilePath = _options.DebugLogFilePath
             ?? Path.Combine(AppContext.BaseDirectory, "ytlivechat_debug_items.json");
 
 #if DEBUG
@@ -696,8 +695,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                     // Process response
                     if (response != null)
                     {
-                        string? continuation =
-                            TrySwitchToAllMessages(response)
+                        string? continuation = TrySwitchToAllMessages(response)
                             ?? ProcessResponseAndEmitEvents(response, rawJson);
 
                         if (!string.IsNullOrEmpty(continuation))
@@ -821,8 +819,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         }
 
         Continuation? next = chat?.Continuations?.FirstOrDefault();
-        int timeoutMs =
-            next?.InvalidationContinuationData?.TimeoutMs
+        int timeoutMs = next?.InvalidationContinuationData?.TimeoutMs
             ?? next?.TimedContinuationData?.TimeoutMs
             ?? 0;
         double ceilingMs = Math.Max(fastest.TotalMilliseconds, idleMs);
@@ -2069,8 +2066,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         string watchPage = await _ytHttpClient
             .GetOptionsAsync(null, null, liveId, cancellationToken)
             .ConfigureAwait(false);
-        FetchOptions page =
-            Parser.GetReplayOptions(watchPage)
+        FetchOptions page = Parser.GetReplayOptions(watchPage)
             ?? throw new InvalidOperationException($"Video {liveId} has no chat replay.");
         string replayToken = page.Continuation;
 

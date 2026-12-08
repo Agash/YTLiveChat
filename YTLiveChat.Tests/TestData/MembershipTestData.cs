@@ -74,56 +74,55 @@ internal static class MembershipTestData
             """; // Corresponds to liveChatMembershipItemRenderer
     }
 
-    public static string NewMemberFromLatestLogWithNewMemberBadge() =>
-        """
-            {
-              "id": "ChwKGkNMUEltT1BRM1pJREZTX0J3Z1FkNUljbU1n",
-              "timestampUsec": "1771231835991083",
-              "authorExternalChannelId": "UCZff3zMXqYWgH-tL1OHBU1g",
-              "headerSubtext": {
-                "runs": [
-                  { "text": "Welcome to " },
-                  { "text": "the Ukiverse" },
-                  { "text": "!" }
-                ]
+    public static string NewMemberFromLatestLogWithNewMemberBadge() => """
+        {
+          "id": "ChwKGkNMUEltT1BRM1pJREZTX0J3Z1FkNUljbU1n",
+          "timestampUsec": "1771231835991083",
+          "authorExternalChannelId": "UCZff3zMXqYWgH-tL1OHBU1g",
+          "headerSubtext": {
+            "runs": [
+              { "text": "Welcome to " },
+              { "text": "the Ukiverse" },
+              { "text": "!" }
+            ]
+          },
+          "authorName": { "simpleText": "@米喬-h9l" },
+          "authorPhoto": {
+            "thumbnails": [
+              {
+                "url": "https://yt4.ggpht.com/u5HHJMNL1S5In8-GDajC7s5ANJU_oz5-rK1bYxwDvjZqPwE9wE7AsQ0sbegHZTDWgTMTWwiBXLI=s32-c-k-c0x00ffffff-no-rj",
+                "width": 32,
+                "height": 32
               },
-              "authorName": { "simpleText": "@米喬-h9l" },
-              "authorPhoto": {
+              {
+                "url": "https://yt4.ggpht.com/u5HHJMNL1S5In8-GDajC7s5ANJU_oz5-rK1bYxwDvjZqPwE9wE7AsQ0sbegHZTDWgTMTWwiBXLI=s64-c-k-c0x00ffffff-no-rj",
+                "width": 64,
+                "height": 64
+              }
+            ]
+          },
+          "authorBadges": [{
+            "liveChatAuthorBadgeRenderer": {
+              "customThumbnail": {
                 "thumbnails": [
                   {
-                    "url": "https://yt4.ggpht.com/u5HHJMNL1S5In8-GDajC7s5ANJU_oz5-rK1bYxwDvjZqPwE9wE7AsQ0sbegHZTDWgTMTWwiBXLI=s32-c-k-c0x00ffffff-no-rj",
-                    "width": 32,
-                    "height": 32
+                    "url": "https://yt3.ggpht.com/lnnHYSBx0JQt-my3jZPKLGHiuuVg0XV48VdMb98CDiibHUkMQpO0X-kovuPHQxeZU_X7iZnN1cQ=s16-c-k",
+                    "width": 16,
+                    "height": 16
                   },
                   {
-                    "url": "https://yt4.ggpht.com/u5HHJMNL1S5In8-GDajC7s5ANJU_oz5-rK1bYxwDvjZqPwE9wE7AsQ0sbegHZTDWgTMTWwiBXLI=s64-c-k-c0x00ffffff-no-rj",
-                    "width": 64,
-                    "height": 64
+                    "url": "https://yt3.ggpht.com/lnnHYSBx0JQt-my3jZPKLGHiuuVg0XV48VdMb98CDiibHUkMQpO0X-kovuPHQxeZU_X7iZnN1cQ=s32-c-k",
+                    "width": 32,
+                    "height": 32
                   }
                 ]
               },
-              "authorBadges": [{
-                "liveChatAuthorBadgeRenderer": {
-                  "customThumbnail": {
-                    "thumbnails": [
-                      {
-                        "url": "https://yt3.ggpht.com/lnnHYSBx0JQt-my3jZPKLGHiuuVg0XV48VdMb98CDiibHUkMQpO0X-kovuPHQxeZU_X7iZnN1cQ=s16-c-k",
-                        "width": 16,
-                        "height": 16
-                      },
-                      {
-                        "url": "https://yt3.ggpht.com/lnnHYSBx0JQt-my3jZPKLGHiuuVg0XV48VdMb98CDiibHUkMQpO0X-kovuPHQxeZU_X7iZnN1cQ=s32-c-k",
-                        "width": 32,
-                        "height": 32
-                      }
-                    ]
-                  },
-                  "tooltip": "New member",
-                  "accessibility": { "accessibilityData": { "label": "New member" } }
-                }
-              }]
+              "tooltip": "New member",
+              "accessibility": { "accessibilityData": { "label": "New member" } }
             }
-            """;
+          }]
+        }
+        """;
 
     public static string NewMemberLocalizedThreeRuns()
     {
@@ -153,60 +152,59 @@ internal static class MembershipTestData
             """;
     }
 
-    public static string NewMemberFromLog6WithMemberTenureBadge() =>
-        """
+    public static string NewMemberFromLog6WithMemberTenureBadge() => """
+        {
+          "id": "ChwKGkNOSExsNVhoM1pJREZiN0t3Z1Fkc3N3VFlR",
+          "timestampUsec": "1771236235800174",
+          "authorExternalChannelId": "UCNVGqyxXNE4iwVjeUGh_uEw",
+          "headerSubtext": {
+            "runs": [
+              { "text": "Welcome to " },
+              { "text": "ヘルエスタ王国民シップ" },
+              { "text": "!" }
+            ]
+          },
+          "authorName": { "simpleText": "@しのゆ-j7x" },
+          "authorPhoto": {
+            "thumbnails": [
+              {
+                "url": "https://yt4.ggpht.com/JUzWYwXznMQcydxN_4Clu_lsAbCpVMg1XpxV6I5Da_Go8a-GDzfWXRMYRM_brqOQFuyrMFQZWQ=s32-c-k-c0x00ffffff-no-rj",
+                "width": 32,
+                "height": 32
+              },
+              {
+                "url": "https://yt4.ggpht.com/JUzWYwXznMQcydxN_4Clu_lsAbCpVMg1XpxV6I5Da_Go8a-GDzfWXRMYRM_brqOQFuyrMFQZWQ=s64-c-k-c0x00ffffff-no-rj",
+                "width": 64,
+                "height": 64
+              }
+            ]
+          },
+          "authorBadges": [
             {
-              "id": "ChwKGkNOSExsNVhoM1pJREZiN0t3Z1Fkc3N3VFlR",
-              "timestampUsec": "1771236235800174",
-              "authorExternalChannelId": "UCNVGqyxXNE4iwVjeUGh_uEw",
-              "headerSubtext": {
-                "runs": [
-                  { "text": "Welcome to " },
-                  { "text": "ヘルエスタ王国民シップ" },
-                  { "text": "!" }
-                ]
-              },
-              "authorName": { "simpleText": "@しのゆ-j7x" },
-              "authorPhoto": {
-                "thumbnails": [
-                  {
-                    "url": "https://yt4.ggpht.com/JUzWYwXznMQcydxN_4Clu_lsAbCpVMg1XpxV6I5Da_Go8a-GDzfWXRMYRM_brqOQFuyrMFQZWQ=s32-c-k-c0x00ffffff-no-rj",
-                    "width": 32,
-                    "height": 32
-                  },
-                  {
-                    "url": "https://yt4.ggpht.com/JUzWYwXznMQcydxN_4Clu_lsAbCpVMg1XpxV6I5Da_Go8a-GDzfWXRMYRM_brqOQFuyrMFQZWQ=s64-c-k-c0x00ffffff-no-rj",
-                    "width": 64,
-                    "height": 64
-                  }
-                ]
-              },
-              "authorBadges": [
-                {
-                  "liveChatAuthorBadgeRenderer": {
-                    "customThumbnail": {
-                      "thumbnails": [
-                        {
-                          "url": "https://yt3.ggpht.com/A5kmYO7qcuyKYWp4-sdC5ZWk5UYTO3c8Nn0KVXC_hqjTx5bEdguX5faK-zvQvo6RTEsR3PHi3A=s16-c-k",
-                          "width": 16,
-                          "height": 16
-                        },
-                        {
-                          "url": "https://yt3.ggpht.com/A5kmYO7qcuyKYWp4-sdC5ZWk5UYTO3c8Nn0KVXC_hqjTx5bEdguX5faK-zvQvo6RTEsR3PHi3A=s32-c-k",
-                          "width": 32,
-                          "height": 32
-                        }
-                      ]
+              "liveChatAuthorBadgeRenderer": {
+                "customThumbnail": {
+                  "thumbnails": [
+                    {
+                      "url": "https://yt3.ggpht.com/A5kmYO7qcuyKYWp4-sdC5ZWk5UYTO3c8Nn0KVXC_hqjTx5bEdguX5faK-zvQvo6RTEsR3PHi3A=s16-c-k",
+                      "width": 16,
+                      "height": 16
                     },
-                    "tooltip": "Member (1 year)",
-                    "accessibility": {
-                      "accessibilityData": { "label": "Member (1 year)" }
+                    {
+                      "url": "https://yt3.ggpht.com/A5kmYO7qcuyKYWp4-sdC5ZWk5UYTO3c8Nn0KVXC_hqjTx5bEdguX5faK-zvQvo6RTEsR3PHi3A=s32-c-k",
+                      "width": 32,
+                      "height": 32
                     }
-                  }
+                  ]
+                },
+                "tooltip": "Member (1 year)",
+                "accessibility": {
+                  "accessibilityData": { "label": "Member (1 year)" }
                 }
-              ]
+              }
             }
-            """;
+          ]
+        }
+        """;
 
     public static string GiftPurchase_1_Gift_Kelly()
     {
@@ -336,43 +334,42 @@ internal static class MembershipTestData
     /// Author @rembray upgraded to "Cardinal Archer"; badge tooltip "Member (1 year)".
     /// headerSubtext uses the runs shape: ["Upgraded membership to ", "Cardinal Archer", "!"].
     /// </summary>
-    public static string RealUpgrade_Runs_CardinalArcher() =>
-        """
+    public static string RealUpgrade_Runs_CardinalArcher() => """
+        {
+          "id": "ChwKGkNNU1ZtdGpJOEpNREZaaFlUQWdkdV9nc1F3",
+          "timestampUsec": "1776280547006206",
+          "authorExternalChannelId": "UCdtey2zoNQ9HVgdK9oEA_RA",
+          "headerSubtext": {
+            "runs": [
+              { "text": "Upgraded membership to " },
+              { "text": "Cardinal Archer" },
+              { "text": "!" }
+            ]
+          },
+          "authorName": { "simpleText": "@rembray" },
+          "authorPhoto": {
+            "thumbnails": [
+              { "url": "https://yt4.ggpht.com/mJB4A5YFOYgDsqZAZuUcpkS4tk2hcvkZebaeZFnmp9yDrYtgm81Yryi7yluiSzQFFWRNQFTkJO4=s32-c-k-c0x00ffffff-no-rj", "width": 32, "height": 32 },
+              { "url": "https://yt4.ggpht.com/mJB4A5YFOYgDsqZAZuUcpkS4tk2hcvkZebaeZFnmp9yDrYtgm81Yryi7yluiSzQFFWRNQFTkJO4=s64-c-k-c0x00ffffff-no-rj", "width": 64, "height": 64 }
+            ]
+          },
+          "authorBadges": [
             {
-              "id": "ChwKGkNNU1ZtdGpJOEpNREZaaFlUQWdkdV9nc1F3",
-              "timestampUsec": "1776280547006206",
-              "authorExternalChannelId": "UCdtey2zoNQ9HVgdK9oEA_RA",
-              "headerSubtext": {
-                "runs": [
-                  { "text": "Upgraded membership to " },
-                  { "text": "Cardinal Archer" },
-                  { "text": "!" }
-                ]
-              },
-              "authorName": { "simpleText": "@rembray" },
-              "authorPhoto": {
-                "thumbnails": [
-                  { "url": "https://yt4.ggpht.com/mJB4A5YFOYgDsqZAZuUcpkS4tk2hcvkZebaeZFnmp9yDrYtgm81Yryi7yluiSzQFFWRNQFTkJO4=s32-c-k-c0x00ffffff-no-rj", "width": 32, "height": 32 },
-                  { "url": "https://yt4.ggpht.com/mJB4A5YFOYgDsqZAZuUcpkS4tk2hcvkZebaeZFnmp9yDrYtgm81Yryi7yluiSzQFFWRNQFTkJO4=s64-c-k-c0x00ffffff-no-rj", "width": 64, "height": 64 }
-                ]
-              },
-              "authorBadges": [
-                {
-                  "liveChatAuthorBadgeRenderer": {
-                    "customThumbnail": {
-                      "thumbnails": [
-                        { "url": "https://yt3.ggpht.com/tKIBMjzE8uZl9tG3YmpH23umrYpX8AAHKZTMy2pb11eVRC1nADLV6IngZL8FSuFE_knwO6j1Zw=s16-c-k", "width": 16, "height": 16 },
-                        { "url": "https://yt3.ggpht.com/tKIBMjzE8uZl9tG3YmpH23umrYpX8AAHKZTMy2pb11eVRC1nADLV6IngZL8FSuFE_knwO6j1Zw=s32-c-k", "width": 32, "height": 32 }
-                      ]
-                    },
-                    "tooltip": "Member (1 year)",
-                    "accessibility": { "accessibilityData": { "label": "Member (1 year)" } }
-                  }
-                }
-              ],
-              "trackingParams": "CAUQ4P0GIhMI8KiF2cjwkwMV_MdJBx3nJxgC"
+              "liveChatAuthorBadgeRenderer": {
+                "customThumbnail": {
+                  "thumbnails": [
+                    { "url": "https://yt3.ggpht.com/tKIBMjzE8uZl9tG3YmpH23umrYpX8AAHKZTMy2pb11eVRC1nADLV6IngZL8FSuFE_knwO6j1Zw=s16-c-k", "width": 16, "height": 16 },
+                    { "url": "https://yt3.ggpht.com/tKIBMjzE8uZl9tG3YmpH23umrYpX8AAHKZTMy2pb11eVRC1nADLV6IngZL8FSuFE_knwO6j1Zw=s32-c-k", "width": 32, "height": 32 }
+                  ]
+                },
+                "tooltip": "Member (1 year)",
+                "accessibility": { "accessibilityData": { "label": "Member (1 year)" } }
+              }
             }
-            """;
+          ],
+          "trackingParams": "CAUQ4P0GIhMI8KiF2cjwkwMV_MdJBx3nJxgC"
+        }
+        """;
 
     public static string NewMemberWithExclamationTier_RatBoss()
     {

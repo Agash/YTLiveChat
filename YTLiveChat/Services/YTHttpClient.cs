@@ -16,8 +16,7 @@ namespace YTLiveChat.Services;
 /// <exception cref="ArgumentNullException">Thrown if httpClient is null.</exception>
 public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger = null)
 {
-    private readonly HttpClient _httpClient =
-        httpClient
+    private readonly HttpClient _httpClient = httpClient
         ?? throw new ArgumentNullException(nameof(httpClient), "HttpClient cannot be null.");
     private readonly ILogger<YTHttpClient> _logger = logger ?? NullLogger<YTHttpClient>.Instance;
 
