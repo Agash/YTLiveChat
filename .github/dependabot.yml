@@ -6,6 +6,35 @@ version: 2
 updates:
   - package-ecosystem: nuget
     directory: "/"
+    ignore:
+      # These packages take $(DotNetPackageVersion), which Directory.Build.targets sets per target framework
+      # (the previous runtime's line for the older frameworks, 11.0.x for net11.0). Dependabot reads only the
+      # first value, so a major would move the older frameworks onto packages that do not support them; patches
+      # within the line still arrive.
+      - dependency-name: "Microsoft.Bcl.AsyncInterfaces"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.TimeProvider"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.DependencyInjection.Abstractions"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Hosting"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Hosting.Abstractions"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Http"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Logging.Abstractions"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Logging.Console"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Options"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Options.ConfigurationExtensions"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.Text.Json"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.Threading.Channels"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: weekly
       day: monday
