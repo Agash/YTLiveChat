@@ -66,6 +66,12 @@ internal static partial class Parser
             return videoDetailsResult.Groups[1].Value;
         }
 
+        Match likeEndpointResult = LikeEndpointLiveIdRegex().Match(raw);
+        if (likeEndpointResult.Success)
+        {
+            return likeEndpointResult.Groups[1].Value;
+        }
+
         return null;
     }
 
@@ -1840,6 +1846,12 @@ internal static partial class Parser
     )]
     private static partial Regex VideoDetailsLiveIdRegex();
 
+    [GeneratedRegex(
+        "\"likeEndpoint\":\\s*\\{[^\\}]*\"videoId\":\\s*\"([A-Za-z0-9_-]{11})\"",
+        RegexOptions.Compiled
+    )]
+    private static partial Regex LikeEndpointLiveIdRegex();
+
     [GeneratedRegex("\"isReplay\":\\s*(true)", RegexOptions.Compiled)]
     private static partial Regex ReplayRegex();
 
@@ -1954,6 +1966,13 @@ internal static partial class Parser
     );
 
     private static Regex VideoDetailsLiveIdRegex() => _videoDetailsLiveIdRegex;
+
+    private static readonly Regex _likeEndpointLiveIdRegex = new(
+        "\"likeEndpoint\":\\s*\\{[^\\}]*\"videoId\":\\s*\"([A-Za-z0-9_-]{11})\"",
+        RegexOptions.Compiled
+    );
+
+    private static Regex LikeEndpointLiveIdRegex() => _likeEndpointLiveIdRegex;
 
     private static readonly Regex _replayRegex = new(
         "\"isReplay\":\\s*(true)",
