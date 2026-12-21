@@ -10,7 +10,6 @@ namespace YTLiveChat.Helpers;
 
 internal static partial class Parser
 {
-    // --- GetOptionsFromLivePage remains the same ---
     public static FetchOptions GetOptionsFromLivePage(string raw)
     {
         string liveId = TryExtractLiveId(raw) ?? throw new Exception("Live Stream ID not found");
@@ -41,6 +40,9 @@ internal static partial class Parser
         };
     }
 
+    // The canonical link names the page's video. A page served behind YouTube's sign-in check ("confirm you're not
+    // a bot", seen from datacenter addresses) has no canonical link and no player details, but its ytInitialData,
+    // which carries the chat, still names the video it was rendered for (#87).
     private static string? TryExtractLiveId(string raw)
     {
         Match canonicalLinkResult = LiveIdRegex().Match(raw);
@@ -49,25 +51,19 @@ internal static partial class Parser
             return canonicalLinkResult.Groups[1].Value;
         }
 
-        Match canonicalBaseUrlResult = CanonicalBaseUrlLiveIdRegex().Match(raw);
-        if (canonicalBaseUrlResult.Success)
+        string? json = ExtractJsonObjectAfterMarker(raw, "ytInitialData");
+        if (string.IsNullOrWhiteSpace(json))
         {
-            return canonicalBaseUrlResult.Groups[1].Value;
+            return null;
         }
 
-        Match chatTopicResult = ChatTopicLiveIdRegex().Match(raw);
-        if (chatTopicResult.Success)
-        {
-            return chatTopicResult.Groups[1].Value;
-        }
-
-        Match videoDetailsResult = VideoDetailsLiveIdRegex().Match(raw);
-        if (videoDetailsResult.Success)
-        {
-            return videoDetailsResult.Groups[1].Value;
-        }
-
-        return null;
+        using JsonDocument document = JsonDocument.Parse(json!);
+        return
+            document.RootElement.TryGetProperty("currentVideoEndpoint", out JsonElement endpoint)
+            && endpoint.TryGetProperty("watchEndpoint", out JsonElement watch)
+            && ReadString(watch, "videoId") is { Length: 11 } videoId
+            ? videoId
+            : null;
     }
 
     /// <summary>
@@ -2232,21 +2228,6 @@ internal static partial class Parser
     )]
     private static partial Regex LiveIdRegex();
 
-    [GeneratedRegex(
-        "\"canonicalBaseUrl\":\\s*\"[^\\\"]*watch\\?v=([A-Za-z0-9_-]{11})",
-        RegexOptions.Compiled
-    )]
-    private static partial Regex CanonicalBaseUrlLiveIdRegex();
-
-    [GeneratedRegex("\"topic\":\\s*\"chat~([A-Za-z0-9_-]{11})\"", RegexOptions.Compiled)]
-    private static partial Regex ChatTopicLiveIdRegex();
-
-    [GeneratedRegex(
-        "\"videoDetails\":\\s*\\{[^\\}]*\"videoId\":\\s*\"([A-Za-z0-9_-]{11})\"",
-        RegexOptions.Compiled
-    )]
-    private static partial Regex VideoDetailsLiveIdRegex();
-
     [GeneratedRegex("\"isReplay\":\\s*(true)", RegexOptions.Compiled)]
     private static partial Regex ReplayRegex();
 
@@ -2346,27 +2327,6 @@ internal static partial class Parser
     );
 
     private static Regex LiveIdRegex() => _liveIdRegex;
-
-    private static readonly Regex _canonicalBaseUrlLiveIdRegex = new(
-        "\"canonicalBaseUrl\":\\s*\"[^\\\"]*watch\\?v=([A-Za-z0-9_-]{11})",
-        RegexOptions.Compiled
-    );
-
-    private static Regex CanonicalBaseUrlLiveIdRegex() => _canonicalBaseUrlLiveIdRegex;
-
-    private static readonly Regex _chatTopicLiveIdRegex = new(
-        "\"topic\":\\s*\"chat~([A-Za-z0-9_-]{11})\"",
-        RegexOptions.Compiled
-    );
-
-    private static Regex ChatTopicLiveIdRegex() => _chatTopicLiveIdRegex;
-
-    private static readonly Regex _videoDetailsLiveIdRegex = new(
-        "\"videoDetails\":\\s*\\{[^\\}]*\"videoId\":\\s*\"([A-Za-z0-9_-]{11})\"",
-        RegexOptions.Compiled
-    );
-
-    private static Regex VideoDetailsLiveIdRegex() => _videoDetailsLiveIdRegex;
 
     private static readonly Regex _replayRegex = new(
         "\"isReplay\":\\s*(true)",

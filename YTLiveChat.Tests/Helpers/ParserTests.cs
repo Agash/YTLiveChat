@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using YTLiveChat.Contracts.Models;
 using YTLiveChat.Helpers;
 using YTLiveChat.Models.Response;
@@ -7,7 +8,7 @@ using YTLiveChat.Tests.TestData;
 namespace YTLiveChat.Tests.Helpers;
 
 [TestClass]
-public class ParserTests
+public partial class ParserTests
 {
     private static readonly JsonSerializerOptions s_jsonOptions = new()
     {
@@ -1175,51 +1176,44 @@ public class ParserTests
     }
 
     [TestMethod]
-    public void GetOptionsFromLivePage_MissingCanonical_UsesCanonicalBaseUrlFallback()
+    public void GetOptionsFromLivePage_SignInCheckPage_ReadsLiveIdFromInitialData()
     {
-        string liveId = "AbCdEfGhI12";
+        // The page YouTube serves behind its sign-in check: the player refuses to play and carries no video details
+        // and the head has no canonical link, while ytInitialData still holds the watch page and its chat.
         string html = """
             <html><head>
             <script>
-            var cfg = {
-              "INNERTUBE_API_KEY":"API_KEY_X",
-              "INNERTUBE_CONTEXT_CLIENT_VERSION":"CLIENT_VERSION_X",
-              "canonicalBaseUrl":"\/watch?v=AbCdEfGhI12",
-              "continuation":"CONT_X"
-            };
+            var cfg = {"INNERTUBE_API_KEY":"API_KEY_Z","INNERTUBE_CONTEXT_CLIENT_VERSION":"CLIENT_VERSION_Z"};
+            var ytInitialPlayerResponse = {"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Sign in to confirm you're not a bot"}};
+            </script>
+            <script>
+            var ytInitialData = {"currentVideoEndpoint":{"clickTrackingParams":"x","commandMetadata":{"webCommandMetadata":{"url":"/watch?v=QwErTyUiOp1"}},"watchEndpoint":{"videoId":"QwErTyUiOp1"}},"contents":{"twoColumnWatchNextResults":{"conversationBar":{"liveChatRenderer":{"continuations":[{"reloadContinuationData":{"continuation":"CONT_Z"}}]}}}}};
             </script>
             </head><body></body></html>
             """;
 
         Models.FetchOptions options = Parser.GetOptionsFromLivePage(html);
-        Assert.AreEqual(liveId, options.LiveId);
-        Assert.AreEqual("API_KEY_X", options.ApiKey);
-        Assert.AreEqual("CLIENT_VERSION_X", options.ClientVersion);
-        Assert.AreEqual("CONT_X", options.Continuation);
+        Assert.AreEqual("QwErTyUiOp1", options.LiveId);
+        Assert.AreEqual("API_KEY_Z", options.ApiKey);
+        Assert.AreEqual("CLIENT_VERSION_Z", options.ClientVersion);
+        Assert.AreEqual("CONT_Z", options.Continuation);
     }
 
     [TestMethod]
-    public void GetOptionsFromLivePage_MissingCanonical_UsesChatTopicFallback()
+    [DataRow("AiraniIofifteen.live.2026-02-17.html", "c2lb7tb1SEA")]
+    [DataRow("HimemoriLuna.live.2026-02-17.html", "qT5OTDvJK1Q")]
+    public void GetOptionsFromLivePage_SnapshotWithoutCanonicalLink_ReadsLiveIdOfThePage(
+        string snapshot,
+        string liveId
+    )
     {
-        string liveId = "ZyXwVuTsRq9";
-        string html = """
-            <html><head>
-            <script>
-            var cfg = {
-              "INNERTUBE_API_KEY":"API_KEY_Y",
-              "INNERTUBE_CONTEXT_CLIENT_VERSION":"CLIENT_VERSION_Y",
-              "topic":"chat~ZyXwVuTsRq9",
-              "continuation":"CONT_Y"
-            };
-            </script>
-            </head><body></body></html>
-            """;
+        // These pages mention other videos as well (the Airani page's player data names two), so only the page's own
+        // endpoint may decide.
+        string html = WebSnapshotTestData.LoadWebSnapshot(snapshot);
+        string withoutCanonical = CanonicalLink().Replace(html, string.Empty);
+        Assert.AreNotEqual(html, withoutCanonical);
 
-        Models.FetchOptions options = Parser.GetOptionsFromLivePage(html);
-        Assert.AreEqual(liveId, options.LiveId);
-        Assert.AreEqual("API_KEY_Y", options.ApiKey);
-        Assert.AreEqual("CLIENT_VERSION_Y", options.ClientVersion);
-        Assert.AreEqual("CONT_Y", options.Continuation);
+        Assert.AreEqual(liveId, Parser.GetOptionsFromLivePage(withoutCanonical).LiveId);
     }
 
     [TestMethod]
@@ -2460,4 +2454,11 @@ public class ParserTests
         Assert.IsNull(
             Parser.ToCreatorGoal(Parser.ExtractEntityMutations(GoalAndReactionsResponse())[1])
         );
+
+    [GeneratedRegex(
+        "<link[^>]*rel=\"canonical\"[^>]*>",
+        RegexOptions.None,
+        matchTimeoutMilliseconds: 1000
+    )]
+    private static partial Regex CanonicalLink();
 }
