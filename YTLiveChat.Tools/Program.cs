@@ -31,6 +31,11 @@ if (args.Length > 0 && args[0].Equals("livestate", StringComparison.OrdinalIgnor
     return await LiveStateMode.RunAsync(args[1..]);
 }
 
+if (args.Length > 0 && args[0].Equals("schedule", StringComparison.OrdinalIgnoreCase))
+{
+    return await ScheduleMode.RunAsync(args[1..]);
+}
+
 if (args.Length > 0 && args[0].Equals("analyze", StringComparison.OrdinalIgnoreCase))
 {
     return AnalyzeMode.Run(args[1..]);
