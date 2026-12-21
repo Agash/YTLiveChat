@@ -394,11 +394,11 @@ internal static partial class Parser
         );
     }
 
-    // The streams tab as YouTube serves it since 2026: one lockupViewModel per entry. Its texts follow the
-    // requester's location (the page is fetched without hl), so the state is read from markers that do not
-    // depend on language: a live entry carries the LIVE badge style, a past one a duration as its badge text,
-    // and an upcoming one any other badge text ("Upcoming", "Anstehend", ...). The scheduled time of an
-    // upcoming entry is only given as localized text there, so it is left out.
+    // The streams tab as YouTube serves it since 2026: one lockupViewModel per entry. The state is read from
+    // markers that do not depend on language: a live entry carries the LIVE badge style, a past one a duration as
+    // its badge text, and an upcoming one any other badge text ("Upcoming", "Anstehend", ...). An upcoming entry
+    // gives its start only as text, which the page is requested in English and UTC for
+    // ("Scheduled for 12/22/26, 1:00 AM"); in any other form the start is left out.
     private static void AddStreamCandidateFromLockup(
         JsonElement lockup,
         Dictionary<string, StreamPageCandidate> byId,
@@ -531,12 +531,13 @@ internal static partial class Parser
         bool isPast = !isLive && badgeText is not null && TryParseDuration(badgeText, out _);
         bool isUpcoming = !isLive && !isPast && !string.IsNullOrWhiteSpace(badgeText);
         string? count = metadata.Count > 0 ? LeadingWholeNumber(metadata[0]) : null;
+        long? scheduledStart = isUpcoming ? ScheduledStart(metadata) : null;
 
         byId[liveId!] = new(
             liveId!,
             isLive,
             isUpcoming,
-            null,
+            scheduledStart,
             isUpcoming ? null : count,
             title,
             thumbnailUrl,
@@ -544,6 +545,36 @@ internal static partial class Parser
             isPast ? badgeText : null
         );
         order.Add(liveId!);
+    }
+
+    // "Scheduled for 12/22/26, 1:00 AM" or "Premieres 12/22/26, 1:00 AM" in UTC, as Unix seconds. YouTube puts a
+    // narrow no-break space before AM and PM.
+    private static long? ScheduledStart(List<string> metadata)
+    {
+        foreach (string text in metadata)
+        {
+            string? when =
+                text.StartsWith("Scheduled for ", StringComparison.Ordinal)
+                    ? text.Substring("Scheduled for ".Length)
+                : text.StartsWith("Premieres ", StringComparison.Ordinal)
+                    ? text.Substring("Premieres ".Length)
+                : null;
+            if (
+                when is not null
+                && DateTime.TryParseExact(
+                    when.Replace('\u202F', ' ').Replace('\u00A0', ' '),
+                    "M/d/yy, h:mm tt",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal,
+                    out DateTime start
+                )
+            )
+            {
+                return new DateTimeOffset(start, TimeSpan.Zero).ToUnixTimeSeconds();
+            }
+        }
+
+        return null;
     }
 
     // A count written in full ("25,066", "25.066", "2310", "25 066") at the start of a localized text, as

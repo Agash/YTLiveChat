@@ -362,19 +362,26 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
         CancellationToken cancellationToken = default
     )
     {
-        string urlPath = BuildStreamsPagePath(handle, channelId);
-        return await GetPageHtmlWithConsentFallbackAsync(urlPath, cancellationToken)
+        // In English and in UTC: an upcoming entry gives its start only as text
+        // ("Scheduled for 12/22/26, 1:00 AM"), written in the language and time zone of the request.
+        string urlPath = BuildStreamsPagePath(handle, channelId) + "?hl=en";
+        return await GetPageHtmlWithConsentFallbackAsync(
+                urlPath,
+                cancellationToken,
+                cookie: "PREF=hl=en&tz=UTC"
+            )
             .ConfigureAwait(false);
     }
 
     private async Task<string> GetPageHtmlWithConsentFallbackAsync(
         string urlPath,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? cookie = null
     )
     {
         // Always fetch channel/watch pages with a stateless client to avoid cookie-driven
         // consent interstitial loops between monitor probes.
-        string html = await GetStringStatelessAsync(urlPath, cancellationToken)
+        string html = await GetStringStatelessAsync(urlPath, cancellationToken, cookie: cookie)
             .ConfigureAwait(false);
         if (!IsConsentInterstitialPage(html))
         {
@@ -414,7 +421,8 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
     private async Task<string> GetStringStatelessAsync(
         string urlPath,
         CancellationToken cancellationToken,
-        string? userAgent = null
+        string? userAgent = null,
+        string? cookie = null
     )
     {
         HttpClientHandler handler = new()
@@ -433,6 +441,12 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
         if (userAgent is not null)
         {
             _ = request.Headers.TryAddWithoutValidation("User-Agent", userAgent);
+        }
+
+        if (cookie is not null)
+        {
+            // The handler keeps no cookies; a preference cookie is sent as a plain header.
+            _ = request.Headers.TryAddWithoutValidation("Cookie", cookie);
         }
 #if NETSTANDARD2_1 || NETSTANDARD2_0
         using HttpResponseMessage response = await statelessClient

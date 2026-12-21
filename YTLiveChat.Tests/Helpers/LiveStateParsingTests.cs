@@ -51,7 +51,28 @@ public class LiveStateParsingTests
         Assert.AreEqual("197OEpjj8RI", upcoming.LiveId);
         Assert.AreEqual(StreamStatus.Upcoming, upcoming.Status);
         Assert.IsNull(upcoming.Duration);
+        Assert.IsNull(upcoming.ScheduledAt, "a localized start is not parsed");
         Assert.AreEqual(StreamStatus.Past, streams[1].Status);
+    }
+
+    // Requested in English and UTC, as GetStreamsAsync does, so the start text can be read.
+    [TestMethod]
+    public void ExtractStreamsFromPage_UpcomingLockupInUtc_HasScheduledStart()
+    {
+        IReadOnlyList<StreamInfo> streams = Parser.ExtractStreamsFromPage(
+            WebSnapshotTestData.LoadWebSnapshot("_HakosBaelz.streams.utc.2026-12-21.html")
+        );
+
+        StreamInfo next = streams.Single(s => s.LiveId == "bwBqWH__Sas");
+        Assert.AreEqual(StreamStatus.Upcoming, next.Status);
+        Assert.AreEqual(new DateTimeOffset(2026, 12, 22, 1, 0, 0, TimeSpan.Zero), next.ScheduledAt);
+        Assert.AreEqual(
+            new DateTimeOffset(2027, 8, 31, 14, 0, 0, TimeSpan.Zero),
+            streams.Single(s => s.LiveId == "197OEpjj8RI").ScheduledAt
+        );
+        Assert.IsTrue(
+            streams.Where(s => s.Status != StreamStatus.Upcoming).All(s => s.ScheduledAt is null)
+        );
     }
 
     [TestMethod]
