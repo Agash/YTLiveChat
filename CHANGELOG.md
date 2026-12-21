@@ -1,3 +1,7 @@
+# Changelog
+
+## 5.0.0-dev1
+
 ### Breaking
 - The chat is read in YouTube's "Live chat" view (every message) by default. The watch page hands out the
   "Top chat" continuation, which hides messages YouTube considers potential spam, and earlier versions read that
@@ -51,6 +55,13 @@
   anything goes back to `RequestFrequency`.
 - Timing goes through a `TimeProvider` (constructor parameter, resolved from DI when registered).
 - net9.0 is no longer a target.
+
+### Fixed
+- The live ID is found on a watch page YouTube serves as a sign-in check (seen from datacenter IPs): when the
+  canonical link is missing it comes from the page's own video endpoint
+  (`ytInitialData.currentVideoEndpoint.watchEndpoint.videoId`). Thanks to @neris (#87).
+
+## 4.2.3 and earlier
 
 ### Changed
 - `Superchat.Currency` is nullable and always an ISO 4217 code: a bare "$" is USD and "¥" is JPY, and an

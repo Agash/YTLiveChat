@@ -28,7 +28,12 @@ With DI helpers:
 dotnet add package Agash.YTLiveChat.DependencyInjection
 ```
 
+Development builds are published as prereleases (`5.0.0-dev1` and later); add `--prerelease` to get them.
+
 ## What You Get
+
+Every message is read by default, from YouTube's "Live chat" view. Set `YTLiveChatOptions.ChatView` to
+`ChatView.TopChat` for the filtered view, which hides messages YouTube considers potential spam.
 
 **Chat messages**
 - Chat messages (`ChatReceived`) — text, emoji, images
@@ -36,6 +41,18 @@ dotnet add package Agash.YTLiveChat.DependencyInjection
 - Membership events — new join, milestone, gift purchase, gift redemption, tier upgrade (`MembershipDetails.EventType`)
 - Ticker support (`addLiveChatTickerItemAction`) — paid messages, membership items, gift purchase announcements; ticker items include author channel ID, author thumbnail, and `Author.ChannelHandle` (the `@handle`) when available
 - Viewer leaderboard rank extraction via `ChatItem.ViewerLeaderboardRank` (YouTube points crown tags like `#1`)
+- Jewels gifts (`GiftReceived`): gift name and key, combo count, and the Jewel total for a combo
+- Super Chat reply counts (`ReplyCountReceived`), matched to the Super Chat by `Superchat.ReplyCountEntityKey`
+
+**Stream state**
+- `LivestreamStarted` and `LivestreamEnded` (see [Going live and ending](#going-live-and-ending))
+- `StreamMetadataUpdated`: viewers (or people waiting), total views once ended, likes, title, description and date
+  line, read at YouTube's own pace while the event has a subscriber
+- `ChatModeChanged`: subscribers-only, live commentary, or open again
+- `CreatorGoalReceived`: a creator goal's start, every contribution and its end (`GoalId`, `State`, `CurrentCount`,
+  `TargetCount`, `EndsAt`)
+- `ReactionsReceived`: the reactions viewers send over the player, summed per stretch of time
+- `EntityMutationReceived`: every entity update of a chat response, raw, for state the library does not type yet
 
 **Moderation & lifecycle**
 - Message deleted (`ChatItemDeleted`) — single item removed
@@ -44,7 +61,7 @@ dotnet add package Agash.YTLiveChat.DependencyInjection
 
 **Polls**
 - `PollUpdated` — fires when a new poll opens (`Poll.IsNew == true`) and on every vote-count update (`IsNew == false`); carries `Question` (`MessagePart[]?`), structured `Choices` (each with `Text: MessagePart[]` and `VoteRatio`), `CreatorHandle`, and `TotalVotes`
-- `PollClosed` — fires when the poll panel is dismissed; use `PollId` to correlate with the preceding `PollUpdated` events
+- `PollClosed` — fires when the poll panel is dismissed; use `PollId` to correlate with the preceding `PollUpdated` events, and `FinalPoll` for the poll's last state
 - After `PollClosed`, `EngagementMessageReceived` fires with `MessageType == PollResult` carrying the final summary in `Message` (`MessagePart[]`, not required for poll lifecycle tracking)
 
 **Banners**
@@ -59,6 +76,13 @@ dotnet add package Agash.YTLiveChat.DependencyInjection
   - `CommunityGuidelines` — welcome/guidelines reminder at stream start
   - `SubscribersOnly` — subscribers-only mode notice
   - `PollResult` — formatted poll result summary (see Polls above)
+
+**Channels and past streams** (no sign-in)
+- `GetChannelInfoAsync`: a channel's id, handle, name, description, avatar, banner, subscriber and video counts,
+  badges and link
+- `GetStreamsAsync`: the live, upcoming and recent streams from a channel's streams tab
+- `StreamChatReplayAsync`: a past stream's chat replay from the start or from a point in the video, each item with
+  its place in the video and the time it was sent
 
 **Raw access**
 - `RawActionReceived` — every InnerTube action including unsupported ones
@@ -75,6 +99,8 @@ dotnet add package Agash.YTLiveChat.DependencyInjection
 Continuous livestream monitor mode is currently **BETA/UNSUPPORTED** and can change or break at any time:
 
 - `YTLiveChatOptions.EnableContinuousLivestreamMonitor`
+- `YTLiveChatOptions.RequireActiveBroadcastForAutoDetectedStream`
+- `YTLiveChatOptions.IgnoredAutoDetectedLiveIds`
 - `IYTLiveChat.LivestreamInaccessible`
 
 These members intentionally emit compiler warnings via `[Obsolete]` to signal unstable API status.
@@ -178,9 +204,6 @@ static string ToText(MessagePart part) => part switch
 
 `TextPart` carries `Bold`, `Italics`, and `IsDeemphasized` flags so consumers can render formatting without re-parsing. All structured message fields across the library (`ChatItem.Message`, `EngagementItem.Message`, `PollChoice.Text`, `PollItem.Question`, banner `Summary`/`BannerMessage`/`Message`) are `MessagePart[]` — concatenate `TextPart.Text` values for plain text, or pattern-match on the flags for rich rendering.
 
-```csharp
-```
-
 ## Raw JSON Capture for Schema Analysis
 
 Enable:
@@ -203,10 +226,6 @@ The file is written as a valid JSON array, so it is directly parseable by tools/
 - optional raw JSON capture prompt
 - optional continuous monitor mode prompt (beta)
 
-## Current Schema Coverage Gaps
-
-- Creator goals are not mapped yet (awaiting enough stable raw samples).
-
 ## Contributing
 
 Bug reports and raw payload samples are highly valuable.  
@@ -218,7 +237,9 @@ If you add parser support for new payloads, include:
 
 ## Acknowledgements
 
-- [**WolfwithSword**](https://github.com/WolfwithSword) — testing and feedback
+- [**WolfwithSword**](https://github.com/WolfwithSword): testing and feedback
+- [**neris**](https://github.com/neris): found that a watch page served as a sign-in check had no live ID and
+  traced it to its video endpoint ([#87](https://github.com/Agash/YTLiveChat/pull/87))
 
 ## License
 
