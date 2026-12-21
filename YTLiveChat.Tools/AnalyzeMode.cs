@@ -163,6 +163,22 @@ internal static class AnalyzeMode
             "trackingParams",
             "clickTrackingParams",
         ],
+        // Creator goal banner: presentation only. The goal itself (state, counts, end time, texts) arrives as the
+        // creatorGoalEntity mutation named by creatorGoalEntityKey.
+        ["liveChatGoalBannerViewModel"] =
+        [
+            "creatorGoalEntityKey",
+            "pointsEntityKey",
+            "collapsedStateEntityKey",
+            "collapsedSummaryText",
+            "bannerProperties",
+            "animation",
+            "darkThemeAnimation",
+            "actionButton",
+            "bannerOnTap",
+            "overflowButtonOnTap",
+            "rendererContext",
+        ],
         ["liveChatCallForQuestionsRenderer"] =
         [
             "questionMessage",
@@ -293,6 +309,8 @@ internal static class AnalyzeMode
         "textColor",
         // De-emphasized styling (observed on liveChatBannerChatSummaryRenderer.chatSummary runs)
         "deemphasize",
+        // Logging context, observed on banner message runs
+        "loggingDirectives",
     };
 
     // Every JSON property name we have ever seen or modelled, at any nesting depth.
@@ -361,6 +379,30 @@ internal static class AnalyzeMode
         "liveChatBannerRedirectRenderer",
         "liveChatBannerChatSummaryRenderer",
         "liveChatCallForQuestionsRenderer",
+        "liveChatGoalBannerViewModel",
+        // Goal banner presentation: layout, Lottie animation and icon sources
+        "bannerProperties",
+        "layoutSpecs",
+        "expandedBorderRadius",
+        "collapsedBorderRadius",
+        "containerTopPadding",
+        "containerBottomPadding",
+        "disableInnerPadding",
+        "alwaysCollapse",
+        "alwaysExpand",
+        "bannerFrameworkEnabled",
+        "animation",
+        "darkThemeAnimation",
+        "lottieAnimationViewModel",
+        "animationUrl",
+        "loop",
+        "fallbackImage",
+        "customImageSource",
+        "youtubeIconSource",
+        "bannerOnTap",
+        "overflowButtonOnTap",
+        "collapsedSummaryText",
+        "pointsEntityKey",
         "liveChatActionPanelRenderer",
         "liveChatSponsorshipsHeaderRenderer",
         "liveChatItemContextMenuRenderer",

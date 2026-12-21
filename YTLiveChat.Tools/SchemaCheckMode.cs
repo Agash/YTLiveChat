@@ -34,7 +34,7 @@ internal static class SchemaCheckMode
             StringComparer.Ordinal
         );
         Dictionary<string, (long Count, int Paths)> raw = new(StringComparer.Ordinal);
-        foreach (string line in File.ReadLines(args[0]))
+        foreach (string line in LogReader.ReadLinesShared(args[0]))
         {
             if (line.StartsWith('#') || line.StartsWith("path\t", StringComparison.Ordinal))
             {

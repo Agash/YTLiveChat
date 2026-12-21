@@ -711,6 +711,18 @@ static void PrintUsage()
     Console.WriteLine(
         "  analyze   Field-level baseline diff + deep recursive scan for new/unknown JSON keys."
     );
+    Console.WriteLine(
+        "  schemacheck  Report key paths from a watch .schema.tsv that the response models drop."
+    );
+    Console.WriteLine(
+        "  viewcompare  Read one stream's chat in both chat views and compare what each received."
+    );
+    Console.WriteLine(
+        "  pollprobe    Record continuation kind, timeoutMs and item age per poll of live chats."
+    );
+    Console.WriteLine(
+        "  livestate    List a channel's live and upcoming streams with every live-state signal."
+    );
     Console.WriteLine();
     Console.WriteLine("━━━ watch ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     Console.WriteLine(

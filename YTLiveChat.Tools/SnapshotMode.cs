@@ -174,7 +174,22 @@ internal static class SnapshotMode
                 continue;
             }
 
-            target ??= arg;
+            if (arg.StartsWith('-'))
+            {
+                Console.Error.WriteLine($"Unknown snapshot option: {arg}");
+                PrintSnapshotUsage();
+                Environment.Exit(1);
+            }
+
+            if (target is not null)
+            {
+                Console.Error.WriteLine(
+                    $"Only one target is supported; got '{target}' and '{arg}'."
+                );
+                Environment.Exit(1);
+            }
+
+            target = arg;
         }
 
         return new SnapshotOptions(target, pages, outputDir, diagnose);

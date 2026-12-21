@@ -10,6 +10,30 @@ internal static class LogReader
     // ── Public API ────────────────────────────────────────────────────────────
 
     /// <summary>
+    /// Reads the lines of a file that another process may still be writing, such as the capture of a running
+    /// <c>watch</c>.
+    /// </summary>
+    public static IEnumerable<string> ReadLinesShared(string path)
+    {
+        using StreamReader reader = OpenShared(path);
+        while (reader.ReadLine() is { } line)
+        {
+            yield return line;
+        }
+    }
+
+    private static StreamReader OpenShared(string path) =>
+        new(
+            new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete
+            ),
+            Encoding.UTF8
+        );
+
+    /// <summary>
     /// Reads every action element from a log file.
     /// Handles four formats transparently:
     ///   • .jsonl — one compact action JSON per line (watch-mode output)
@@ -21,7 +45,7 @@ internal static class LogReader
     {
         if (path.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase))
         {
-            foreach (string line in File.ReadLines(path, Encoding.UTF8))
+            foreach (string line in ReadLinesShared(path))
             {
                 string trimmed = line.Trim();
                 if (string.IsNullOrWhiteSpace(trimmed))
@@ -39,7 +63,12 @@ internal static class LogReader
         }
 
         // .json handling
-        string json = File.ReadAllText(path, Encoding.UTF8);
+        string json;
+        using (StreamReader jsonReader = OpenShared(path))
+        {
+            json = jsonReader.ReadToEnd();
+        }
+
         if (string.IsNullOrWhiteSpace(json))
             yield break;
 
