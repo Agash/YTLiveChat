@@ -56,7 +56,7 @@ while (true)
         || !string.IsNullOrWhiteSpace(runOptions.ChannelId)
     )
     {
-        Console.Write("Enable continuous livestream monitor mode (BETA/UNSUPPORTED)? (y/N): ");
+        Console.Write("Enable continuous livestream monitor mode? (y/N): ");
         string? monitorResponse = Console.ReadLine();
         if (
             !string.IsNullOrWhiteSpace(monitorResponse)
@@ -95,12 +95,6 @@ while (true)
             {
                 runOptions.LiveCheckFrequency = liveCheckFrequency;
             }
-
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine(
-                "Continuous monitor mode is BETA/UNSUPPORTED and may change or break at any time."
-            );
-            Console.ResetColor();
         }
     }
 

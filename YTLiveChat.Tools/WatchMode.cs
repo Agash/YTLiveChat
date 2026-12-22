@@ -173,7 +173,6 @@ internal static class WatchMode
 
         foreach (WatchTarget target in options.Targets)
         {
-#pragma warning disable CS0618
             YTLiveChatOptions ytOptions = new()
             {
                 YoutubeBaseUrl = "https://www.youtube.com",
@@ -183,7 +182,6 @@ internal static class WatchMode
                 RequireActiveBroadcastForAutoDetectedStream = !options.IncludeScheduled,
                 IgnoredAutoDetectedLiveIds = [.. options.SkippedLiveIds],
             };
-#pragma warning restore CS0618
 
             HttpClient httpClient = new() { BaseAddress = new Uri("https://www.youtube.com") };
             YTHttpClient ytHttpClient = new EntityRecordingClient(
@@ -383,7 +381,6 @@ internal static class WatchMode
             }
         };
 
-#pragma warning disable CS0618
         chat.InitialPageLoaded += (_, e) =>
             WriteStatus(consoleLock, target.Tag, "LIVE", ConsoleColor.Green, e.LiveId);
         chat.LivestreamStarted += (_, e) =>
@@ -392,7 +389,6 @@ internal static class WatchMode
             WriteStatus(consoleLock, target.Tag, "STREAM END", ConsoleColor.DarkYellow, e.LiveId);
         chat.LivestreamInaccessible += (_, e) =>
             WriteStatus(consoleLock, target.Tag, "BLOCKED", ConsoleColor.DarkYellow, e.LiveId);
-#pragma warning restore CS0618
         chat.ChatStopped += (_, e) =>
             WriteStatus(consoleLock, target.Tag, "STOPPED", ConsoleColor.Red, e.Reason);
         chat.ErrorOccurred += (_, e) =>

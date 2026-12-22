@@ -117,12 +117,10 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan s_inaccessibleCandidateRetryFloor = TimeSpan.FromMinutes(5);
 
-#pragma warning disable CS0618
     private bool ContinuousMonitorSetting => _options.EnableContinuousLivestreamMonitor;
     private int LiveCheckFrequencySetting => _options.LiveCheckFrequency;
     private bool RequireActiveBroadcastForAutoDetectedStreamSetting =>
         _options.RequireActiveBroadcastForAutoDetectedStream;
-#pragma warning restore CS0618
 
     private const int MaxRetryAttempts = 5;
     private const double BaseRetryDelaySeconds = 1.0;
@@ -2458,7 +2456,6 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
 
     private bool IsIgnoredAutoDetectedLiveId(string liveId)
     {
-#pragma warning disable CS0618
         if (_options.IgnoredAutoDetectedLiveIds.Count == 0)
         {
             return false;
@@ -2471,7 +2468,6 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                 return true;
             }
         }
-#pragma warning restore CS0618
 
         return false;
     }

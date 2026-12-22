@@ -94,18 +94,18 @@ Every message is read by default, from YouTube's "Live chat" view. Set `YTLiveCh
 - This library reads chat only (no sending messages).
 - Respect request frequency to avoid rate limits or temporary blocks.
 
-## Beta API Notice
+## Monitoring a channel
 
-Continuous livestream monitor mode is currently **BETA/UNSUPPORTED** and can change or break at any time:
+With `EnableContinuousLivestreamMonitor`, a client started with a handle or channel id keeps watching the channel and
+moves on to the next stream when one ends.
 
-- `YTLiveChatOptions.EnableContinuousLivestreamMonitor`
-- `YTLiveChatOptions.RequireActiveBroadcastForAutoDetectedStream`
-- `YTLiveChatOptions.IgnoredAutoDetectedLiveIds`
-- `IYTLiveChat.LivestreamInaccessible`
+- `RequireActiveBroadcastForAutoDetectedStream` takes only streams that are broadcasting, so scheduled streams and
+  free-chat rooms are skipped.
+- `IgnoredAutoDetectedLiveIds` lists streams that are never picked.
+- `LivestreamInaccessible` reports a stream whose chat cannot be read (members only, sign-in required, chat disabled);
+  the monitor then goes on looking.
 
-These members intentionally emit compiler warnings via `[Obsolete]` to signal unstable API status.
-
-Monitor note: channel/watch page resolution is fetched via stateless (no-cookie) requests inside the library to reduce consent-interstitial loops during long-running monitor sessions.
+Channel and watch pages are requested without cookies, so long sessions do not run into the consent page.
 
 ## Going live and ending
 
@@ -224,7 +224,7 @@ The file is written as a valid JSON array, so it is directly parseable by tools/
 - rank/ticker/membership/superchat tagging
 - unsupported raw action hints
 - optional raw JSON capture prompt
-- optional continuous monitor mode prompt (beta)
+- optional continuous monitor mode prompt
 
 ## Contributing
 

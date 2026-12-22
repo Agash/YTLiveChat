@@ -124,7 +124,6 @@ internal class ChatMonitorService : IHostedService, IDisposable
     {
         YTLiveChatOptions ytOptions = new() { YoutubeBaseUrl = "https://www.youtube.com" };
 
-#pragma warning disable CS0618
         if (options.EnableContinuousMonitor)
         {
             ytOptions.EnableContinuousLivestreamMonitor = true;
@@ -133,7 +132,6 @@ internal class ChatMonitorService : IHostedService, IDisposable
                 options.RequireActiveBroadcastForAutoDetectedStream;
             ytOptions.IgnoredAutoDetectedLiveIds = options.IgnoredAutoDetectedLiveIds;
         }
-#pragma warning restore CS0618
 
         if (options.EnableJsonLogging)
         {
@@ -182,11 +180,9 @@ internal class ChatMonitorService : IHostedService, IDisposable
     private void AttachHandlers(MonitorSession session)
     {
         session.InitialPageLoadedHandler = (_, e) => OnInitialPageLoaded(session, e);
-#pragma warning disable CS0618
         session.LivestreamStartedHandler = (_, e) => OnLivestreamStarted(session, e);
         session.LivestreamEndedHandler = (_, e) => OnLivestreamEnded(session, e);
         session.LivestreamInaccessibleHandler = (_, e) => OnLivestreamInaccessible(session, e);
-#pragma warning restore CS0618
         session.ChatReceivedHandler = (_, e) => OnChatReceived(session, e);
         session.RawActionReceivedHandler = (_, e) => OnRawActionReceived(session, e);
         session.PollUpdatedHandler = (_, e) => OnPollUpdated(session, e);
@@ -203,11 +199,9 @@ internal class ChatMonitorService : IHostedService, IDisposable
         session.ErrorOccurredHandler = (_, e) => OnErrorOccurred(session, e);
 
         session.Chat.InitialPageLoaded += session.InitialPageLoadedHandler;
-#pragma warning disable CS0618
         session.Chat.LivestreamStarted += session.LivestreamStartedHandler;
         session.Chat.LivestreamEnded += session.LivestreamEndedHandler;
         session.Chat.LivestreamInaccessible += session.LivestreamInaccessibleHandler;
-#pragma warning restore CS0618
         session.Chat.ChatReceived += session.ChatReceivedHandler;
         session.Chat.RawActionReceived += session.RawActionReceivedHandler;
         session.Chat.PollUpdated += session.PollUpdatedHandler;
@@ -230,7 +224,6 @@ internal class ChatMonitorService : IHostedService, IDisposable
             session.Chat.InitialPageLoaded -= session.InitialPageLoadedHandler;
         }
 
-#pragma warning disable CS0618
         if (session.LivestreamStartedHandler != null)
         {
             session.Chat.LivestreamStarted -= session.LivestreamStartedHandler;
@@ -245,7 +238,6 @@ internal class ChatMonitorService : IHostedService, IDisposable
         {
             session.Chat.LivestreamInaccessible -= session.LivestreamInaccessibleHandler;
         }
-#pragma warning restore CS0618
 
         if (session.ChatReceivedHandler != null)
         {

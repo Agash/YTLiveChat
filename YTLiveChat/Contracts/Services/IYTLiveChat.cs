@@ -38,11 +38,8 @@ public interface IYTLiveChat : IDisposable
 
     /// <summary>
     /// Fires when monitor mode detects a livestream candidate but cannot initialize chat access
-    /// (for example members-only/login-required/unplayable restrictions).
+    /// (for example members-only, login-required, unplayable or chat turned off).
     /// </summary>
-    [Obsolete(
-        "BETA/UNSUPPORTED: Continuous livestream monitor mode may change or break at any time and is not covered by semver stability guarantees."
-    )]
     event EventHandler<LivestreamInaccessibleEventArgs>? LivestreamInaccessible;
 
     /// <summary>

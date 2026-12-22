@@ -34,9 +34,6 @@ public class YTLiveChatOptions
     /// If true and started with a channel handle/channelId (not direct liveId), keeps monitoring for future livestreams.
     /// When a stream ends, the service continues polling the channel's /live endpoint until the next stream starts.
     /// </summary>
-    [Obsolete(
-        "BETA/UNSUPPORTED: Continuous livestream monitor mode may change or break at any time and is not covered by semver stability guarantees."
-    )]
     public bool EnableContinuousLivestreamMonitor { get; set; } = false;
 
     /// <summary>
@@ -50,9 +47,6 @@ public class YTLiveChatOptions
     /// Prevents monitor mode from attaching to scheduled/free-chat placeholders.
     /// Does not affect explicit <c>liveId</c> starts.
     /// </summary>
-    [Obsolete(
-        "BETA/UNSUPPORTED: Continuous livestream monitor mode may change or break at any time and is not covered by semver stability guarantees."
-    )]
     public bool RequireActiveBroadcastForAutoDetectedStream { get; set; } = false;
 
     /// <summary>
@@ -60,9 +54,6 @@ public class YTLiveChatOptions
     /// Useful for long-lived free-chat/scheduled streams that should never be selected.
     /// Does not affect explicit <c>liveId</c> starts.
     /// </summary>
-    [Obsolete(
-        "BETA/UNSUPPORTED: Continuous livestream monitor mode may change or break at any time and is not covered by semver stability guarantees."
-    )]
     public List<string> IgnoredAutoDetectedLiveIds { get; set; } = [];
 
     /// <summary>

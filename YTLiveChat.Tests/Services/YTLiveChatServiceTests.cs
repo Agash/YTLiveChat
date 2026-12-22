@@ -555,10 +555,8 @@ public class YTLiveChatServiceTests
     [TestMethod]
     public async Task Start_ContinuousMonitorMode_WaitsForLiveAndEmitsLifecycleEvents()
     {
-#pragma warning disable CS0618
         _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
         _ytLiveChatOptions.LiveCheckFrequency = 50;
-#pragma warning restore CS0618
 
         string liveId = "ContMon0001";
         string apiKey = "apiKey_continuous_01";
@@ -639,11 +637,9 @@ public class YTLiveChatServiceTests
     [TestMethod]
     public async Task Start_ContinuousMonitorMode_RequireActiveBroadcast_SkipsScheduledUntilLive()
     {
-#pragma warning disable CS0618
         _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
         _ytLiveChatOptions.LiveCheckFrequency = 50;
         _ytLiveChatOptions.RequireActiveBroadcastForAutoDetectedStream = true;
-#pragma warning restore CS0618
 
         string scheduledLiveId = "SchedCh0001";
         string expectedLiveId = "ActBroad001";
@@ -726,11 +722,9 @@ public class YTLiveChatServiceTests
     [TestMethod]
     public async Task Start_ContinuousMonitorMode_PrefersLiveCandidateFromStreamsPage()
     {
-#pragma warning disable CS0618
         _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
         _ytLiveChatOptions.LiveCheckFrequency = 50;
         _ytLiveChatOptions.RequireActiveBroadcastForAutoDetectedStream = true;
-#pragma warning restore CS0618
 
         string liveCandidate = "LIVECAND001";
         string scheduledCandidate = "SCHEDCND001";
@@ -805,11 +799,9 @@ public class YTLiveChatServiceTests
     [TestMethod]
     public async Task Start_ContinuousMonitorMode_RealSnapshotStreams_SelectsActiveLiveId()
     {
-#pragma warning disable CS0618
         _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
         _ytLiveChatOptions.LiveCheckFrequency = 50;
         _ytLiveChatOptions.RequireActiveBroadcastForAutoDetectedStream = true;
-#pragma warning restore CS0618
 
         const string expectedLiveId = "17PFTNoO_RE";
 
@@ -859,11 +851,9 @@ public class YTLiveChatServiceTests
     [TestMethod]
     public async Task Start_ContinuousMonitorMode_RealSnapshotUpcoming_SelectsNearestUpcomingWhenActiveOnlyOff()
     {
-#pragma warning disable CS0618
         _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
         _ytLiveChatOptions.LiveCheckFrequency = 50;
         _ytLiveChatOptions.RequireActiveBroadcastForAutoDetectedStream = false;
-#pragma warning restore CS0618
 
         const string expectedUpcomingLiveId = "oPOBYMu2zk8";
 
@@ -917,11 +907,9 @@ public class YTLiveChatServiceTests
     [TestMethod]
     public async Task Start_ContinuousMonitorMode_AkiUpcomingOnly_ActiveOnlyWaitsWithoutStarting()
     {
-#pragma warning disable CS0618
         _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
         _ytLiveChatOptions.LiveCheckFrequency = 50;
         _ytLiveChatOptions.RequireActiveBroadcastForAutoDetectedStream = true;
-#pragma warning restore CS0618
 
         string streamsHtml = WebSnapshotTestData.LoadWebSnapshot(
             "AkiRosenthal.streams.2026-02-17.html"
@@ -958,11 +946,9 @@ public class YTLiveChatServiceTests
     [TestMethod]
     public async Task Start_ContinuousMonitorMode_IofiUpcomingOnly_ActiveOnlyWaitsWithoutStarting()
     {
-#pragma warning disable CS0618
         _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
         _ytLiveChatOptions.LiveCheckFrequency = 50;
         _ytLiveChatOptions.RequireActiveBroadcastForAutoDetectedStream = true;
-#pragma warning restore CS0618
 
         string streamsHtml = WebSnapshotTestData.LoadWebSnapshot(
             "AiraniIofifteen.streams.2026-02-17.html"
@@ -1001,11 +987,9 @@ public class YTLiveChatServiceTests
     [TestMethod]
     public async Task Start_ContinuousMonitorMode_LiveMembersOnlyCandidate_RaisesInaccessibleAndTemporarilySkipsCandidate()
     {
-#pragma warning disable CS0618
         _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
         _ytLiveChatOptions.LiveCheckFrequency = 50;
         _ytLiveChatOptions.RequireActiveBroadcastForAutoDetectedStream = true;
-#pragma warning restore CS0618
 
         const string inaccessibleLiveId = "qS50yDHZOx4";
         string streamsHtml = WebSnapshotTestData.LoadWebSnapshot(
@@ -1037,13 +1021,11 @@ public class YTLiveChatServiceTests
         );
         int inaccessibleEventCount = 0;
 
-#pragma warning disable CS0618
         _service.LivestreamInaccessible += (_, e) =>
         {
             _ = Interlocked.Increment(ref inaccessibleEventCount);
             _ = inaccessibleTcs.TrySetResult(e);
         };
-#pragma warning restore CS0618
 
         _service.Start(handle: "monitorTarget");
 
@@ -1081,11 +1063,9 @@ public class YTLiveChatServiceTests
     [TestMethod]
     public async Task Start_ContinuousMonitorMode_IgnoresConfiguredAutoDetectedLiveIds()
     {
-#pragma warning disable CS0618
         _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
         _ytLiveChatOptions.LiveCheckFrequency = 50;
         _ytLiveChatOptions.IgnoredAutoDetectedLiveIds.Add("IgnoreLv001");
-#pragma warning restore CS0618
 
         string ignoredLiveId = "IgnoreLv001";
         string selectedLiveId = "SelectLv002";

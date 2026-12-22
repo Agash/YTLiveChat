@@ -42,6 +42,9 @@
 - `ReactionsReceived`: the reactions viewers send, per stretch of time (`ReactionsItem`, `ReactionBucket`).
 
 ### Changed
+- Continuous monitor mode is supported: `EnableContinuousLivestreamMonitor`,
+  `RequireActiveBroadcastForAutoDetectedStream`, `IgnoredAutoDetectedLiveIds` and `LivestreamInaccessible` are no
+  longer marked `[Obsolete]`.
 - Jewels gifts are read in YouTube's current shape. A single gift reads "sent Heart" and names no price, so
   `GiftItemName` comes from the gift image's description and `JewelAmount` is set only for a combo, which states the
   total ("comboed x2 Gold coin for 20 Jewels"). Earlier versions expected "sent Gold coin for 10 Jewels" and left both
