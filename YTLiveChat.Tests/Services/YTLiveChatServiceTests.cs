@@ -354,6 +354,55 @@ public class YTLiveChatServiceTests
         Assert.AreEqual(0.95, closed.FinalPoll.Choices[0].VoteRatio, 0.001);
     }
 
+    [TestMethod]
+    public async Task PollingLoop_GiftCombo_RaisesTheGiftOnceThenEachNewTotal()
+    {
+        string liveId = "GiftCombo001";
+        string continuation = "cont_gift_01";
+        _ = _mockYtHttpClient
+            .Setup(c => c.GetOptionsAsync(null, null, liveId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(UtilityTestData.GetSampleLivePageHtml(liveId, "key", "cv", continuation));
+
+        string[] combo = GiftWidgetTestData.SnowflakeHeartCombo();
+        string firstJson = UtilityTestData.WrapActionsInLiveChatResponse(
+            [combo[0], combo[1]],
+            continuation
+        );
+        string laterJson = UtilityTestData.WrapActionsInLiveChatResponse(
+            [.. combo[2..]],
+            continuation
+        );
+        _ = _mockYtHttpClient
+            .SetupSequence(c =>
+                c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(firstJson), firstJson))
+            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(laterJson), laterJson));
+
+        List<GiftItem> gifts = [];
+        List<int> totals = [];
+        TaskCompletionSource<bool> doneTcs = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        _service.GiftReceived += (_, e) => gifts.Add(e.Gift);
+        _service.GiftComboUpdated += (_, e) =>
+        {
+            totals.Add(e.ComboCount);
+            if (e.ComboCount == 5)
+            {
+                _ = doneTcs.TrySetResult(true);
+            }
+        };
+
+        _service.Start(liveId: liveId);
+        _ = await WaitForTcsResult(doneTcs, "GiftComboUpdated");
+        _service.Stop();
+
+        Assert.HasCount(1, gifts);
+        Assert.AreEqual("UCcombosender0000000000", gifts[0].AuthorChannelId);
+        CollectionAssert.AreEqual(new[] { 2, 3, 4, 5 }, totals);
+    }
+
     private const string ViewSelectorHeader = """
         "header":{"liveChatHeaderRenderer":{"viewSelector":{"sortFilterSubMenuRenderer":{"subMenuItems":[
         {"title":"Top chat","selected":true,"continuation":{"reloadContinuationData":{"continuation":"top-chat"}}},

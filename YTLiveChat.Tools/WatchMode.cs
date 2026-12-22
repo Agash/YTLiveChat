@@ -35,6 +35,9 @@ internal static class WatchMode
         "addBannerToLiveChatCommand", // → BannerAdded
         "removeBannerForLiveChatCommand", // → BannerRemoved
         "showCreatorGoalTickerChipCommand", // → CreatorGoalReceived
+        // A Jewels gift's popup (GiftReceived's channel id, then GiftComboUpdated) or its animation over chat
+        "addInteractivityWidgetAction",
+        "updateOrAddInteractivityWidgetAction",
     };
 
     // Action types the library recognizes but intentionally discards with no public event.
@@ -47,9 +50,10 @@ internal static class WatchMode
         // Fanzone ticker chip — members-only event UI chip, no parseable data content.
         "showFanzoneTickerChipCommand",
         "removeFanzoneTickerChipCommand",
-        // Gift animation overlays — companion to giftMessageViewModel, purely visual.
-        "addInteractivityWidgetAction",
-        "updateOrAddInteractivityWidgetAction",
+        // Opens a message's reply thread in the side panel; names the message, carries no content.
+        "openEngagementPanelCommand",
+        // UI state flags (booleanEntity) such as the gift button's animation.
+        "entityUpdateCommand",
     };
 
     // Combined set used to gate the default-mode "is this action unknown?" check.
@@ -277,6 +281,17 @@ internal static class WatchMode
             string reason;
             string rendererKey = GetRendererKey(e.RawAction);
 
+            // A Jewels gift pinned to the ticker: its time goes on the gift (GiftItem.TickerDuration).
+            if (IsPinnedGift(e.RawAction))
+            {
+                if (!options.AllEvents)
+                {
+                    return;
+                }
+
+                rendererKey = "pinnedGift";
+            }
+
             if (options.AllEvents)
             {
                 // --all-events: capture everything except the high-volume blacklisted renderers.
@@ -286,7 +301,8 @@ internal static class WatchMode
                 }
 
                 reason =
-                    !hasItem
+                    rendererKey == "pinnedGift" ? "parsed"
+                    : !hasItem
                     && (
                         s_parsedDedicatedEventActionTypes.Contains(actionType)
                         || s_parsedDedicatedEventRendererTypes.Contains(rendererKey)
@@ -488,6 +504,18 @@ internal static class WatchMode
         using JsonElement.ObjectEnumerator enumerator = item.EnumerateObject();
         return enumerator.MoveNext() ? enumerator.Current.Name : null;
     }
+
+    // A sponsor ticker around a paid sticker with no amount: how YouTube pins a Jewels gift (a Super Sticker's ticker
+    // has its own renderer and an amount).
+    private static bool IsPinnedGift(JsonElement action) =>
+        action.TryGetProperty("addLiveChatTickerItemAction", out JsonElement add)
+        && add.TryGetProperty("item", out JsonElement item)
+        && item.TryGetProperty("liveChatTickerSponsorItemRenderer", out JsonElement ticker)
+        && ticker.TryGetProperty("showItemEndpoint", out JsonElement endpoint)
+        && endpoint.TryGetProperty("showLiveChatItemEndpoint", out JsonElement show)
+        && show.TryGetProperty("renderer", out JsonElement renderer)
+        && renderer.TryGetProperty("liveChatPaidStickerRenderer", out JsonElement sticker)
+        && !sticker.TryGetProperty("purchaseAmountText", out _);
 
     private static string GetRendererKey(JsonElement action)
     {

@@ -22,6 +22,12 @@ public class GiftItem
     public required string AuthorHandle { get; set; }
 
     /// <summary>
+    /// The sender's channel id (<c>UC…</c>), from the gift's popup (<c>giftAttributionItemViewModel</c>), which
+    /// arrives with the gift; null when the popup did not come in the same response.
+    /// </summary>
+    public string? AuthorChannelId { get; set; }
+
+    /// <summary>
     /// The sender's profile picture, when provided by YouTube (~45% of gifts).
     /// </summary>
     public ImagePart? AuthorAvatar { get; set; }
@@ -45,10 +51,25 @@ public class GiftItem
     public int? JewelAmount { get; set; }
 
     /// <summary>
-    /// How many of the gift were sent in a row, for a combo (<c>2</c> from <c>"comboed x2 Gold coin for 20 Jewels"</c>);
-    /// null for a single gift.
+    /// How many of the gift were sent in a row, for a combo (<c>2</c> from <c>"comboed x2 Gold coin for 20 Jewels"</c>,
+    /// or the popup's count); null for a single gift. A combo that grows after the gift arrived is reported by
+    /// <see cref="Services.IYTLiveChat.GiftComboUpdated"/>: YouTube posts one chat message for the first gift and
+    /// only raises the popup's count for each further tap on Combo.
     /// </summary>
     public int? ComboCount { get; set; }
+
+    /// <summary>
+    /// How long YouTube pins the gift to the ticker, for a gift that is pinned at all. The time grows with the gift's
+    /// price, like a Super Chat's (observed 2026-12: 30 s from 100 Jewels, 60 s at 400, 2 min from 500, 1 h at
+    /// 12,000, 3 h at 39,500); null for a gift that is not pinned.
+    /// </summary>
+    public TimeSpan? TickerDuration { get; set; }
+
+    /// <summary>
+    /// Whether the gift plays its animation over the chat (<c>giftOverlayItemViewModel</c>), which YouTube does for
+    /// some of the bigger gifts.
+    /// </summary>
+    public bool ShowsOverChat { get; set; }
 
     /// <summary>
     /// The gift's key from its image file (<c>"gold_coin"</c>, <c>"heart"</c>, <c>"sparkles"</c>, <c>"ramen_jp"</c>),

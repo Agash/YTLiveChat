@@ -69,6 +69,9 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
     public event EventHandler<GiftReceivedEventArgs>? GiftReceived;
 
     /// <inheritdoc />
+    public event EventHandler<GiftComboUpdatedEventArgs>? GiftComboUpdated;
+
+    /// <inheritdoc />
     public event EventHandler<CreatorGoalReceivedEventArgs>? CreatorGoalReceived;
 
     /// <inheritdoc />
@@ -102,6 +105,8 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
     private string? _activeLiveId;
     private bool _activeLiveBroadcasting;
     private bool _chatViewPending;
+    private readonly Helpers.GiftComboTracker _gifts = new();
+
     private readonly Dictionary<string, Contracts.Models.PollItem> _openPolls = new(
         StringComparer.Ordinal
     );
@@ -557,6 +562,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         _activeLiveId = options.LiveId;
         _activeLiveBroadcasting = false;
         _openPolls.Clear();
+        _gifts.Reset();
         _chatViewPending = _options.ChatView == ChatView.AllMessages;
         _lastInaccessibleLiveId = null;
         _temporaryInaccessibleAutoDetectedLiveIds.Clear();
@@ -1663,6 +1669,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         bool hasReplace = ChatItemReplaced != null;
         bool hasEngagement = EngagementMessageReceived != null;
         bool hasGift = GiftReceived != null;
+        bool hasCombo = GiftComboUpdated != null;
         bool hasModeChange = ChatModeChanged != null;
 
         if (
@@ -1675,6 +1682,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
             && !hasReplace
             && !hasEngagement
             && !hasGift
+            && !hasCombo
             && !hasModeChange
         )
             return;
@@ -1752,11 +1760,9 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                 OnChatModeChanged(new() { Change = modeChange });
             }
 
-            if (hasGift)
+            if (hasGift || hasCombo)
             {
-                Contracts.Models.GiftItem? gift = action.ToGiftItem();
-                if (gift is not null)
-                    OnGiftReceived(new() { Gift = gift });
+                EmitGiftEvents(action, hasGift, hasCombo);
             }
         }
     }
@@ -1893,6 +1899,52 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                 ex,
                 "Error invoking EngagementMessageReceived event handler for engagement {Id}.",
                 e.Engagement?.Id
+            );
+        }
+    }
+
+    // A gift's widgets come before its message (pin, animation, usually the popup), and a combo's later taps only
+    // update the popup.
+    private void EmitGiftEvents(Models.Response.Action action, bool hasGift, bool hasCombo)
+    {
+        if (action.ToPinnedGift() is { } pin)
+        {
+            _gifts.Pinned(pin.Id, pin.Duration);
+        }
+
+        if (action.ToGiftOverlayId() is { } overlayId)
+        {
+            _gifts.ShownOverChat(overlayId);
+        }
+
+        if (action.ToGiftPopup() is { } popup && _gifts.Popup(popup) is { } combo && hasCombo)
+        {
+            OnGiftComboUpdated(combo);
+        }
+
+        if (action.ToGiftItem() is { } gift)
+        {
+            _gifts.Complete(gift);
+            if (hasGift)
+            {
+                OnGiftReceived(new() { Gift = gift });
+            }
+        }
+    }
+
+    /// <summary>Invokes the GiftComboUpdated event.</summary>
+    protected virtual void OnGiftComboUpdated(GiftComboUpdatedEventArgs e)
+    {
+        try
+        {
+            GiftComboUpdated?.Invoke(this, e);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error invoking GiftComboUpdated event handler for gift {Id}.",
+                e.GiftId
             );
         }
     }

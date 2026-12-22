@@ -348,7 +348,7 @@ internal static class AnalyzeMode
         "liveChatReportModerationStateCommand",
         "signalAction",
         "changeEngagementPanelVisibilityAction",
-        // Gift animation overlay widgets — companion to giftMessageViewModel, purely visual
+        // A Jewels gift's popup (sender's channel id, combo count) or its animation over chat
         "addInteractivityWidgetAction",
         "updateOrAddInteractivityWidgetAction",
         // ── Action payload fields ─────────────────────────────────────────────
@@ -729,9 +729,9 @@ internal static class AnalyzeMode
         // deemphasize: subdued style on summary banner runs (already in MessageText model)
         "deemphasize",
         // ── addInteractivityWidgetAction / updateOrAddInteractivityWidgetAction ─
-        // These two action types are already classified as silent (purely visual gift
-        // animations). All keys below live inside their payloads and are listed here
-        // to suppress false-positive "Unknown JSON Key" reports in the analyzer.
+        // A Jewels gift's popup and animation. The library reads the popup's id, author, attribution image, comboCount
+        // and the sender's channel id (GiftComboUpdated, GiftItem.AuthorChannelId) and the overlay's id
+        // (GiftItem.ShowsOverChat); the other keys are display details.
         "interactivityWidgetRenderer",
         "widgetRenderer",
         "elementRenderer",
@@ -766,6 +766,12 @@ internal static class AnalyzeMode
         "specialPlacement",
         "onWidgetShown",
         "comboCount",
+        // The popup's combo display: an entity key for the count and the thresholds of its three looks.
+        "comboCountEntityKey",
+        "giftComboData",
+        "tierOneThreshold",
+        "tierTwoThreshold",
+        "tierThreeThreshold",
         "comboDecorationImage",
         "displayImmediately",
         "entityUpdateCommand",

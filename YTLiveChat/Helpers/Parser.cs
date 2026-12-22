@@ -2652,7 +2652,7 @@ internal static partial class Parser
 
     // ".../pdg/gift/assets/sparkles_v2_320x320.png=w480-h480" -> "sparkles"; "gold_coin.png" -> "gold_coin".
     // The file names the gift in every interface language; its displayed name is translated.
-    private static string? GiftKeyFromImage(string? url)
+    internal static string? GiftKeyFromImage(string? url)
     {
         const string marker = "/gift/assets/";
         int at = url?.IndexOf(marker, StringComparison.Ordinal) ?? -1;

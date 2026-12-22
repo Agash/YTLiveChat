@@ -713,6 +713,80 @@ public record AvatarViewModelContainer
     public AvatarViewModel? AvatarViewModel { get; init; }
 }
 
+// addInteractivityWidgetAction / updateOrAddInteractivityWidgetAction: a widget shown with a Jewels gift. The popup
+// (giftAttributionItemViewModel) comes with every gift and its update raises comboCount each time the sender taps
+// Combo to send the gift again; a bigger gift also plays an animation over chat (giftOverlayItemViewModel).
+public record InteractivityWidgetAction
+{
+    [JsonPropertyName("widgetRenderer")]
+    public InteractivityWidgetContainer? WidgetRenderer { get; init; }
+
+    [JsonPropertyName("companionWidgetRenderer")]
+    public InteractivityWidgetContainer? CompanionWidgetRenderer { get; init; }
+}
+
+public record InteractivityWidgetContainer
+{
+    [JsonPropertyName("interactivityWidgetRenderer")]
+    public InteractivityWidgetRenderer? InteractivityWidgetRenderer { get; init; }
+}
+
+public record InteractivityWidgetRenderer
+{
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("content")]
+    public InteractivityWidgetContent? Content { get; init; }
+}
+
+public record InteractivityWidgetContent
+{
+    [JsonPropertyName("giftAttributionItemViewModel")]
+    public GiftAttributionItemViewModel? GiftAttributionItemViewModel { get; init; }
+
+    [JsonPropertyName("giftOverlayItemViewModel")]
+    public GiftOverlayItemViewModel? GiftOverlayItemViewModel { get; init; }
+
+    [JsonPropertyName("elementRenderer")]
+    public InteractivityElementRenderer? ElementRenderer { get; init; }
+}
+
+public record GiftAttributionItemViewModel
+{
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("authorName")]
+    public ViewModelStyledText? AuthorName { get; init; }
+
+    [JsonPropertyName("attributionImage")]
+    public IconSource? AttributionImage { get; init; }
+
+    /// <summary>How many times the sender has sent the gift in this combo; absent for the first.</summary>
+    [JsonPropertyName("comboCount")]
+    public int? ComboCount { get; init; }
+}
+
+public record GiftOverlayItemViewModel
+{
+    /// <summary>The id of the gift's chat message.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+}
+
+public record InteractivityElementRenderer
+{
+    [JsonPropertyName("compatibilityOptions")]
+    public InteractivityCompatibilityOptions? CompatibilityOptions { get; init; }
+}
+
+public record InteractivityCompatibilityOptions
+{
+    [JsonPropertyName("liveChatAuthorExternalChannelId")]
+    public string? LiveChatAuthorExternalChannelId { get; init; }
+}
+
 // giftMessageViewModel — virtual gift sent by a viewer using YouTube Jewels
 public record GiftMessageViewModel
 {
@@ -1526,12 +1600,13 @@ public record Action
     [JsonPropertyName("removeBannerForLiveChatCommand")]
     public RemoveBannerForLiveChatCommand? RemoveBannerForLiveChatCommand { get; init; }
 
-    // Gift animation overlay widgets — companion to giftMessageViewModel, purely visual.
+    // A gift's popup ("Sent a gift", with its combo count) or its animation over chat.
     [JsonPropertyName("addInteractivityWidgetAction")]
-    public JsonElement? AddInteractivityWidgetAction { get; init; }
+    public InteractivityWidgetAction? AddInteractivityWidgetAction { get; init; }
 
+    // The same popup again as the sender's combo grows.
     [JsonPropertyName("updateOrAddInteractivityWidgetAction")]
-    public JsonElement? UpdateOrAddInteractivityWidgetAction { get; init; }
+    public InteractivityWidgetAction? UpdateOrAddInteractivityWidgetAction { get; init; }
 
     [JsonPropertyName("showCreatorGoalTickerChipCommand")]
     public ShowCreatorGoalTickerChipCommand? ShowCreatorGoalTickerChipCommand { get; init; }

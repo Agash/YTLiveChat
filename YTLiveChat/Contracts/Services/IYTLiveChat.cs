@@ -147,6 +147,13 @@ public interface IYTLiveChat : IDisposable
     event EventHandler<GiftReceivedEventArgs>? GiftReceived;
 
     /// <summary>
+    /// Fires when the sender of a Jewels gift sends it again with Combo: the gift's popup
+    /// (<c>giftAttributionItemViewModel</c>) raises its count, and no further chat message comes. Carries the combo's
+    /// new total, so a reader adds the gifts beyond the count it already has.
+    /// </summary>
+    event EventHandler<GiftComboUpdatedEventArgs>? GiftComboUpdated;
+
+    /// <summary>
     /// Fires when a creator goal starts, changes or ends, from the chat's entity updates
     /// (<c>creatorGoalEntity</c>). Every update of one goal carries the same <see cref="CreatorGoalItem.GoalId"/>.
     /// </summary>
@@ -488,6 +495,27 @@ public class GiftReceivedEventArgs : EventArgs
     /// The virtual gift that was sent.
     /// </summary>
     public required GiftItem Gift { get; set; }
+}
+
+/// <summary>
+/// EventArgs for GiftComboUpdated event.
+/// </summary>
+public class GiftComboUpdatedEventArgs : EventArgs
+{
+    /// <summary>The <see cref="GiftItem.Id"/> of the combo's first gift.</summary>
+    public required string GiftId { get; set; }
+
+    /// <summary>The sender's @handle.</summary>
+    public required string AuthorHandle { get; set; }
+
+    /// <summary>The sender's channel id, when the popup names it.</summary>
+    public string? AuthorChannelId { get; set; }
+
+    /// <summary>The gift's key from its image file, as in <see cref="GiftItem.GiftKey"/>.</summary>
+    public string? GiftKey { get; set; }
+
+    /// <summary>How many of the gift the sender has sent in the combo, the first included.</summary>
+    public required int ComboCount { get; set; }
 }
 
 /// <summary>

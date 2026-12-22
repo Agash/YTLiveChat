@@ -41,7 +41,7 @@ Every message is read by default, from YouTube's "Live chat" view. Set `YTLiveCh
 - Membership events — new join, milestone, gift purchase, gift redemption, tier upgrade (`MembershipDetails.EventType`)
 - Ticker support (`addLiveChatTickerItemAction`) — paid messages, membership items, gift purchase announcements; ticker items include author channel ID, author thumbnail, and `Author.ChannelHandle` (the `@handle`) when available
 - Viewer leaderboard rank extraction via `ChatItem.ViewerLeaderboardRank` (YouTube points crown tags like `#1`)
-- Jewels gifts (`GiftReceived`): gift name and key, combo count, and the Jewel total for a combo
+- Jewels gifts (`GiftReceived`): gift name and key, the sender's channel id, how long the gift is pinned and whether it plays over chat; each further tap on Combo arrives as `GiftComboUpdated` with the combo's new total
 - Super Chat reply counts (`ReplyCountReceived`), matched to the Super Chat by `Superchat.ReplyCountEntityKey`
 
 **Stream state**
