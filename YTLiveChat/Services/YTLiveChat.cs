@@ -92,6 +92,9 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
     /// <inheritdoc />
     public event EventHandler<ErrorOccurredEventArgs>? ErrorOccurred;
 
+    /// <inheritdoc />
+    public event EventHandler<ChatRecoveredEventArgs>? ChatRecovered;
+
     private static readonly Random s_random = new();
     private readonly YTLiveChatOptions _options;
     private readonly YTHttpClient _ytHttpClient;
@@ -279,7 +282,13 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                     );
                     // Optionally stop if the background task faults unexpectedly
                     EndActiveLivestream("Background task faulted unexpectedly.");
-                    OnChatStopped(new() { Reason = "Background task faulted unexpectedly." });
+                    OnChatStopped(
+                        new()
+                        {
+                            Reason = "Background task faulted unexpectedly.",
+                            Error = task.Exception.Flatten().InnerException ?? task.Exception,
+                        }
+                    );
                 }
                 else if (task.IsCanceled)
                 {
@@ -407,7 +416,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
             );
             OnErrorOccurred(new ErrorOccurredEventArgs(ex));
             EndActiveLivestream($"Critical error: {ex.Message}");
-            OnChatStopped(new() { Reason = $"Critical error: {ex.Message}" });
+            OnChatStopped(new() { Reason = $"Critical error: {ex.Message}", Error = ex });
         }
         finally
         {
@@ -640,11 +649,11 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         }
     }
 
-    private void EndActiveLivestreamAndStopChat(string reason)
+    private void EndActiveLivestreamAndStopChat(string reason, Exception error)
     {
         _terminateCurrentSession = true;
         EndActiveLivestream(reason);
-        OnChatStopped(new() { Reason = reason });
+        OnChatStopped(new() { Reason = reason, Error = error });
     }
 
     /// <summary>
@@ -669,12 +678,9 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                     _logger.LogError(
                         "Error: Fetch options or continuation token missing. Stopping poll."
                     );
-                    OnErrorOccurred(
-                        new ErrorOccurredEventArgs(
-                            new InvalidOperationException("Continuation token lost.")
-                        )
-                    );
-                    EndActiveLivestreamAndStopChat("Continuation token missing");
+                    InvalidOperationException lost = new("Continuation token lost.");
+                    OnErrorOccurred(new ErrorOccurredEventArgs(lost));
+                    EndActiveLivestreamAndStopChat("Continuation token missing", lost);
                     break;
                 }
 
@@ -708,7 +714,12 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                             {
                                 Continuation = continuation!,
                             };
-                            currentRetryAttempt = 0; // Reset retries on success
+                            if (currentRetryAttempt > 0)
+                            {
+                                currentRetryAttempt = 0;
+                                OnChatRecovered(new() { LiveId = _fetchOptionsInternal.LiveId });
+                            }
+
                             waitAfterPoll = NextPollWait(
                                 waitAfterPoll,
                                 pollInterval,
@@ -753,7 +764,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                         "Received Forbidden (403). Stream might be region locked, require login, or API access changed. Stopping."
                     );
                     OnErrorOccurred(new ErrorOccurredEventArgs(httpEx));
-                    EndActiveLivestreamAndStopChat("Received Forbidden (403)");
+                    EndActiveLivestreamAndStopChat("Received Forbidden (403)", httpEx);
                     break; // Stop polling loop
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -769,7 +780,8 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                             MaxRetryAttempts
                         );
                         EndActiveLivestreamAndStopChat(
-                            $"Failed after {MaxRetryAttempts} retries: {ex.Message}"
+                            $"Failed after {MaxRetryAttempts} retries: {ex.Message}",
+                            ex
                         );
                         break; // Stop polling loop
                     }
@@ -1253,13 +1265,12 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
 
         void HandleChatReceived(object? _, ChatReceivedEventArgs e) =>
             _ = channel.Writer.TryWrite(e.ChatItem);
-        void HandleChatStopped(object? _, ChatStoppedEventArgs e) => channel.Writer.TryComplete();
-        void HandleErrorOccurred(object? _, ErrorOccurredEventArgs e) =>
-            channel.Writer.TryComplete(e.GetException());
+        // Failed polls are retried, so only the error that stopped the chat ends the stream.
+        void HandleChatStopped(object? _, ChatStoppedEventArgs e) =>
+            channel.Writer.TryComplete(e.Error);
 
         ChatReceived += HandleChatReceived;
         ChatStopped += HandleChatStopped;
-        ErrorOccurred += HandleErrorOccurred;
 
         using CancellationTokenRegistration cancellationRegistration = cancellationToken.Register(
             () =>
@@ -1283,7 +1294,6 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         {
             ChatReceived -= HandleChatReceived;
             ChatStopped -= HandleChatStopped;
-            ErrorOccurred -= HandleErrorOccurred;
             Stop();
             _ = channel.Writer.TryComplete();
         }
@@ -1310,13 +1320,12 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
 
         void HandleRawActionReceived(object? _, RawActionReceivedEventArgs e) =>
             _ = channel.Writer.TryWrite(e);
-        void HandleChatStopped(object? _, ChatStoppedEventArgs e) => channel.Writer.TryComplete();
-        void HandleErrorOccurred(object? _, ErrorOccurredEventArgs e) =>
-            channel.Writer.TryComplete(e.GetException());
+        // Failed polls are retried, so only the error that stopped the chat ends the stream.
+        void HandleChatStopped(object? _, ChatStoppedEventArgs e) =>
+            channel.Writer.TryComplete(e.Error);
 
         RawActionReceived += HandleRawActionReceived;
         ChatStopped += HandleChatStopped;
-        ErrorOccurred += HandleErrorOccurred;
 
         using CancellationTokenRegistration cancellationRegistration = cancellationToken.Register(
             () =>
@@ -1340,7 +1349,6 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         {
             RawActionReceived -= HandleRawActionReceived;
             ChatStopped -= HandleChatStopped;
-            ErrorOccurred -= HandleErrorOccurred;
             Stop();
             _ = channel.Writer.TryComplete();
         }
@@ -1403,6 +1411,19 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error invoking InitialPageLoaded event handler.");
+        }
+    }
+
+    /// <summary>Invokes the ChatRecovered event.</summary>
+    protected virtual void OnChatRecovered(ChatRecoveredEventArgs e)
+    {
+        try
+        {
+            ChatRecovered?.Invoke(this, e);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error invoking ChatRecovered event handler.");
         }
     }
 

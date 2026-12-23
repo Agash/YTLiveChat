@@ -12,8 +12,8 @@
   `Id`, `GoalType`, `ProgressLabel` and `AccessibilityLabel` (read from the ticker chip's localized labels) are
   removed, and `Parser.ToCreatorGoalItem` with them. `CreatorGoalReceived` now fires on every goal update (start,
   each contribution, end) rather than per ticker chip.
-- `IYTLiveChat` gains `StreamChatReplayAsync`, `GetChannelInfoAsync`, `ReactionsReceived`, `ReplyCountReceived`, `ChatModeChanged`, `StreamMetadataUpdated` and
-  `EntityMutationReceived`; custom implementations of the interface
+- `IYTLiveChat` gains `StreamChatReplayAsync`, `GetChannelInfoAsync`, `ReactionsReceived`, `ReplyCountReceived`, `ChatModeChanged`, `StreamMetadataUpdated`,
+  `ChatRecovered` and `EntityMutationReceived`; custom implementations of the interface
   must add them.
 
 ### Added
@@ -39,6 +39,8 @@
 - `PollClosedEventArgs.FinalPoll`: the poll's last state (question, choices, vote ratios) when it closed.
 - `EntityMutationReceived`: every entity update of a chat response, raw (`EntityMutation`), so state the library
   does not type yet (poll state, Super Chat reply counts, the viewer leaderboard) is available.
+- `ChatRecovered`: the chat is read again after failed polls, the counterpart of `ErrorOccurred`; and
+  `ChatStoppedEventArgs.Error`: the error that stopped the chat, null when it ended normally.
 - `ReactionsReceived`: the reactions viewers send, per stretch of time (`ReactionsItem`, `ReactionBucket`).
 
 ### Changed
@@ -64,6 +66,8 @@
 - net9.0 is no longer a target.
 
 ### Fixed
+- `StreamChatItemsAsync` and `StreamRawActionsAsync` survive a failed poll. The first error ended the sequence, so the
+  built-in retries never applied to it; now only the error that stops the chat is thrown.
 - The live ID is found on a watch page YouTube serves as a sign-in check (seen from datacenter IPs): when the
   canonical link is missing it comes from the page's own video endpoint
   (`ytInitialData.currentVideoEndpoint.watchEndpoint.videoId`). Thanks to @neris (#87).

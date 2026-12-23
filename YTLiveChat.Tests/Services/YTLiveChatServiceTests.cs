@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -1667,6 +1668,71 @@ public class YTLiveChatServiceTests
     }
 
     [TestMethod]
+    public async Task StreamChatItemsAsync_PollFailsOnce_KeepsStreamingAndReportsRecovery()
+    {
+        const string LiveId = "StrRetry001";
+        LiveChatResponse response = SetUpStream(LiveId, out string responseJson);
+        _ = _mockYtHttpClient
+            .SetupSequence(c =>
+                c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(new HttpRequestException("connection reset"))
+            .ReturnsAsync((response, responseJson));
+        TaskCompletionSource<ChatRecoveredEventArgs> recovered = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        _service.ChatRecovered += (_, e) => _ = recovered.TrySetResult(e);
+
+        using CancellationTokenSource timeout = new(
+            TimeSpan.FromSeconds(DefaultTestTimeoutSeconds)
+        );
+        ChatItem? received = null;
+        await foreach (
+            ChatItem item in _service.StreamChatItemsAsync(
+                liveId: LiveId,
+                cancellationToken: timeout.Token
+            )
+        )
+        {
+            received = item;
+            ChatRecoveredEventArgs args = await WaitForTcsResult(recovered, "ChatRecovered");
+            Assert.AreEqual(LiveId, args.LiveId);
+            break;
+        }
+
+        Assert.AreEqual("MSG_ID_SIMPLE_01", received?.Id);
+    }
+
+    [TestMethod]
+    public async Task StreamChatItemsAsync_ChatForbidden_ThrowsTheErrorThatStoppedIt()
+    {
+        const string LiveId = "StrForbid01";
+        _ = SetUpStream(LiveId, out _);
+        _ = _mockYtHttpClient
+            .Setup(c => c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(
+                new HttpRequestException("forbidden", inner: null, HttpStatusCode.Forbidden)
+            );
+
+        using CancellationTokenSource timeout = new(
+            TimeSpan.FromSeconds(DefaultTestTimeoutSeconds)
+        );
+        HttpRequestException error = await Assert.ThrowsExactlyAsync<HttpRequestException>(
+            async () =>
+            {
+                await foreach (
+                    ChatItem _ in _service.StreamChatItemsAsync(
+                        liveId: LiveId,
+                        cancellationToken: timeout.Token
+                    )
+                ) { }
+            }
+        );
+
+        Assert.AreEqual(HttpStatusCode.Forbidden, error.StatusCode);
+    }
+
+    [TestMethod]
     public async Task StreamRawActionsAsync_YieldsRawActionsWithParsedMapping()
     {
         string liveId = "StrmRaw0001";
@@ -1734,5 +1800,24 @@ public class YTLiveChatServiceTests
         Assert.IsNotNull(streamedActions[0].ParsedChatItem);
         Assert.AreEqual("MSG_ID_SIMPLE_01", streamedActions[0].ParsedChatItem!.Id);
         Assert.IsNull(streamedActions[1].ParsedChatItem);
+    }
+
+    // A watch page for the stream, and a poll response with one text message.
+    private LiveChatResponse SetUpStream(string liveId, out string responseJson)
+    {
+        _ = _mockYtHttpClient
+            .Setup(c => c.GetOptionsAsync(null, null, liveId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                UtilityTestData.GetSampleLivePageHtml(liveId, "apiKey", "clientVersion", "initial")
+            );
+        responseJson = UtilityTestData.WrapItemsInLiveChatResponse(
+            [
+                $$"""{ "liveChatTextMessageRenderer": {{TextMessageTestData.SimpleTextMessage1()}} }""",
+            ],
+            "next"
+        );
+        LiveChatResponse? response = JsonSerializer.Deserialize<LiveChatResponse>(responseJson);
+        Assert.IsNotNull(response);
+        return response;
     }
 }

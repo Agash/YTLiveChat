@@ -188,9 +188,15 @@ public interface IYTLiveChat : IDisposable
     event EventHandler<EntityMutationReceivedEventArgs>? EntityMutationReceived;
 
     /// <summary>
-    /// Fires on any error from backend or within service
+    /// Fires on any error from backend or within service. A failed poll is retried with backoff:
+    /// <see cref="ChatRecovered"/> follows once one works again, <see cref="ChatStopped"/> when the retries run out.
     /// </summary>
     event EventHandler<ErrorOccurredEventArgs>? ErrorOccurred;
+
+    /// <summary>
+    /// Fires when the chat is read again after one or more failed polls.
+    /// </summary>
+    event EventHandler<ChatRecoveredEventArgs>? ChatRecovered;
 
     /// <summary>
     /// Reads a past stream's chat replay from the start (or from <paramref name="from"/>): messages, Super Chats,
@@ -260,6 +266,7 @@ public interface IYTLiveChat : IDisposable
 
     /// <summary>
     /// Starts chat monitoring and asynchronously yields parsed chat items until stopped, stream ends, or cancellation is requested.
+    /// Failed polls are retried and do not end the sequence; the error that stops the chat for good is thrown.
     /// This helper owns the listener lifecycle and calls <see cref="Start"/> and <see cref="Stop"/> internally.
     /// </summary>
     IAsyncEnumerable<ChatItem> StreamChatItemsAsync(
@@ -273,6 +280,7 @@ public interface IYTLiveChat : IDisposable
     /// <summary>
     /// Starts chat monitoring and asynchronously yields raw action payloads (including unsupported action types)
     /// until stopped, stream ends, or cancellation is requested.
+    /// Failed polls are retried and do not end the sequence; the error that stops the chat for good is thrown.
     /// This helper owns the listener lifecycle and calls <see cref="Start"/> and <see cref="Stop"/> internally.
     /// </summary>
     IAsyncEnumerable<RawActionReceivedEventArgs> StreamRawActionsAsync(
@@ -304,6 +312,22 @@ public class ChatStoppedEventArgs : EventArgs
     /// Reason why the stop occured
     /// </summary>
     public string? Reason { get; set; }
+
+    /// <summary>
+    /// The error that stopped the chat; null when it ended normally or was stopped by the caller.
+    /// </summary>
+    public Exception? Error { get; set; }
+}
+
+/// <summary>
+/// EventArgs for ChatRecovered event
+/// </summary>
+public class ChatRecoveredEventArgs : EventArgs
+{
+    /// <summary>
+    /// Video ID whose chat is read again
+    /// </summary>
+    public required string LiveId { get; set; }
 }
 
 /// <summary>
