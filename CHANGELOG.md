@@ -13,7 +13,7 @@
   removed, and `Parser.ToCreatorGoalItem` with them. `CreatorGoalReceived` now fires on every goal update (start,
   each contribution, end) rather than per ticker chip.
 - `IYTLiveChat` gains `StreamChatReplayAsync`, `GetChannelInfoAsync`, `ReactionsReceived`, `ReplyCountReceived`, `ChatModeChanged`, `StreamMetadataUpdated`,
-  `ChatRecovered` and `EntityMutationReceived`; custom implementations of the interface
+  `ChatRecovered`, `WaitingForLivestream` and `EntityMutationReceived`; custom implementations of the interface
   must add them.
 
 ### Added
@@ -41,9 +41,12 @@
   does not type yet (poll state, Super Chat reply counts, the viewer leaderboard) is available.
 - `ChatRecovered`: the chat is read again after failed polls, the counterpart of `ErrorOccurred`; and
   `ChatStoppedEventArgs.Error`: the error that stopped the chat, null when it ended normally.
+- `WaitingForLivestream`: in continuous monitor mode, the channel was read and has no stream to follow yet.
 - `ReactionsReceived`: the reactions viewers send, per stretch of time (`ReactionsItem`, `ReactionBucket`).
 
 ### Changed
+- In continuous monitor mode, a session that follows a scheduled stream or a permanent free chat room moves to
+  another stream of the channel once that one is live.
 - Continuous monitor mode is supported: `EnableContinuousLivestreamMonitor`,
   `RequireActiveBroadcastForAutoDetectedStream`, `IgnoredAutoDetectedLiveIds` and `LivestreamInaccessible` are no
   longer marked `[Obsolete]`.

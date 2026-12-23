@@ -95,6 +95,9 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
     /// <inheritdoc />
     public event EventHandler<ChatRecoveredEventArgs>? ChatRecovered;
 
+    /// <inheritdoc />
+    public event EventHandler<WaitingForLivestreamEventArgs>? WaitingForLivestream;
+
     private static readonly Random s_random = new();
     private readonly YTLiveChatOptions _options;
     private readonly YTHttpClient _ytHttpClient;
@@ -107,6 +110,8 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
     private bool _continuousMonitorEnabledForSession;
     private string? _activeLiveId;
     private bool _activeLiveBroadcasting;
+    private string? _monitoredHandle;
+    private string? _monitoredChannelId;
     private bool _chatViewPending;
     private readonly Helpers.GiftComboTracker _gifts = new();
 
@@ -326,8 +331,11 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
             bool isDirectLiveId = !string.IsNullOrWhiteSpace(liveId);
             _continuousMonitorEnabledForSession =
                 ContinuousMonitorSetting && isHandleOrChannelTarget && !isDirectLiveId;
+            _monitoredHandle = handle;
+            _monitoredChannelId = channelId;
             _terminateCurrentSession = false;
             _lastInaccessibleLiveId = null;
+            bool waiting = false;
             _temporaryInaccessibleAutoDetectedLiveIds.Clear();
 
             while (!cancellationToken.IsCancellationRequested)
@@ -356,6 +364,13 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                             "Monitor probe found no usable livestream. Next check in {DelayMs} ms.",
                             LiveCheckFrequencySetting
                         );
+                        if (!waiting)
+                        {
+                            waiting = true;
+                            OnWaitingForLivestream(
+                                new() { Handle = handle, ChannelId = channelId }
+                            );
+                        }
                     }
 
                     await DelayAsync(
@@ -366,6 +381,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                     continue;
                 }
 
+                waiting = false;
                 BeginActiveLivestream(_fetchOptionsInternal);
                 OnInitialPageLoaded(new() { LiveId = _fetchOptionsInternal.LiveId });
                 _logger.LogInformation(
@@ -446,6 +462,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
             string? streamsCandidate = await TrySelectCandidateFromStreamsPageAsync(
                 handle,
                 channelId,
+                RequireActiveBroadcastForAutoDetectedStreamSetting,
                 cancellationToken
             );
 
@@ -571,10 +588,11 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         _openPolls.Clear();
         _gifts.Reset();
         _chatViewPending = _options.ChatView == ChatView.AllMessages;
-        _lastInaccessibleLiveId = null;
-        _temporaryInaccessibleAutoDetectedLiveIds.Clear();
         if (options.IsBroadcasting)
         {
+            // While waiting for a stream, one found inaccessible stays set aside until its retry time.
+            _lastInaccessibleLiveId = null;
+            _temporaryInaccessibleAutoDetectedLiveIds.Clear();
             AnnounceBroadcast(options.LiveId);
         }
         else
@@ -595,7 +613,12 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         OnLivestreamStarted(new() { LiveId = liveId });
     }
 
-    private async Task CheckBroadcastStartedAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Checks, while the followed stream waits to start, whether it went live. In monitor mode a channel may go live
+    /// with another stream meanwhile (one with a permanent free chat room always does); the session then moves there.
+    /// </summary>
+    /// <returns>Whether another stream of the monitored channel is live.</returns>
+    private async Task<bool> IsAnotherStreamLiveAsync(CancellationToken cancellationToken)
     {
         string? liveId = _activeLiveId;
         FetchOptions? options = _fetchOptionsInternal;
@@ -607,7 +630,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
             || now < _nextBroadcastCheck
         )
         {
-            return;
+            return false;
         }
 
         _nextBroadcastCheck = now + TimeSpan.FromMilliseconds(LiveCheckFrequencySetting);
@@ -621,14 +644,29 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         catch (HttpRequestException ex)
         {
             _logger.LogWarning(ex, "Whether {LiveId} is broadcasting could not be read.", liveId);
-            return;
+            return false;
         }
 
         if (liveId == _activeLiveId && Parser.IsBroadcastingPlayerResponse(playerJson))
         {
             _logger.LogInformation("Live ID {LiveId} is broadcasting.", liveId);
             AnnounceBroadcast(liveId);
+            return false;
         }
+
+        if (!_continuousMonitorEnabledForSession)
+        {
+            return false;
+        }
+
+        string? live = await TrySelectCandidateFromStreamsPageAsync(
+                _monitoredHandle,
+                _monitoredChannelId,
+                liveOnly: true,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        return live is not null && live != liveId;
     }
 
     private void EndActiveLivestream(string? reason)
@@ -726,8 +764,14 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                                 _options.IdleRequestFrequency,
                                 response
                             );
-                            await CheckBroadcastStartedAsync(cancellationToken)
-                                .ConfigureAwait(false);
+                            if (
+                                await IsAnotherStreamLiveAsync(cancellationToken)
+                                    .ConfigureAwait(false)
+                            )
+                            {
+                                EndActiveLivestream("Another stream went live");
+                                break;
+                            }
                         }
                         else
                         {
@@ -1424,6 +1468,19 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error invoking ChatRecovered event handler.");
+        }
+    }
+
+    /// <summary>Invokes the WaitingForLivestream event.</summary>
+    protected virtual void OnWaitingForLivestream(WaitingForLivestreamEventArgs e)
+    {
+        try
+        {
+            WaitingForLivestream?.Invoke(this, e);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error invoking WaitingForLivestream event handler.");
         }
     }
 
@@ -2298,6 +2355,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
     private async Task<string?> TrySelectCandidateFromStreamsPageAsync(
         string? handle,
         string? channelId,
+        bool liveOnly,
         CancellationToken cancellationToken
     )
     {
@@ -2357,28 +2415,6 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                 return null;
             }
 
-            if (RequireActiveBroadcastForAutoDetectedStreamSetting)
-            {
-                foreach (StreamPageCandidate candidate in filteredCandidateList)
-                {
-                    if (!candidate.IsLive)
-                    {
-                        continue;
-                    }
-
-                    _logger.LogDebug(
-                        "Selected LIVE candidate from streams page: {LiveId}",
-                        candidate.LiveId
-                    );
-                    return candidate.LiveId;
-                }
-
-                _logger.LogInformation(
-                    "No actively broadcasting candidate found on streams page (active-only mode)."
-                );
-                return null;
-            }
-
             foreach (StreamPageCandidate candidate in filteredCandidateList)
             {
                 if (!candidate.IsLive)
@@ -2391,6 +2427,12 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                     candidate.LiveId
                 );
                 return candidate.LiveId;
+            }
+
+            if (liveOnly)
+            {
+                _logger.LogInformation("No actively broadcasting candidate found on streams page.");
+                return null;
             }
 
             StreamPageCandidate? upcomingCandidate = null;

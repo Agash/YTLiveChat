@@ -102,6 +102,9 @@ moves on to the next stream when one ends.
 - `RequireActiveBroadcastForAutoDetectedStream` takes only streams that are broadcasting, so scheduled streams and
   free-chat rooms are skipped.
 - `IgnoredAutoDetectedLiveIds` lists streams that are never picked.
+- A session that follows a scheduled stream or a free-chat room moves to another stream of the channel once that one
+  is live.
+- `WaitingForLivestream` fires once when the channel was read and has no stream to follow yet.
 - `LivestreamInaccessible` reports a stream whose chat cannot be read (members only, sign-in required, chat disabled);
   the monitor then goes on looking.
 

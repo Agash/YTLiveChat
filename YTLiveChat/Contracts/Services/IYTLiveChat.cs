@@ -199,6 +199,12 @@ public interface IYTLiveChat : IDisposable
     event EventHandler<ChatRecoveredEventArgs>? ChatRecovered;
 
     /// <summary>
+    /// Fires in continuous monitor mode when the channel was read and has no stream to follow, once until the next
+    /// stream is found: the connection works and waits.
+    /// </summary>
+    event EventHandler<WaitingForLivestreamEventArgs>? WaitingForLivestream;
+
+    /// <summary>
     /// Reads a past stream's chat replay from the start (or from <paramref name="from"/>): messages, Super Chats,
     /// stickers, memberships, gift memberships and Jewels gifts with their place in the video and the time they were
     /// sent. A replay has no deletions (deleted messages are simply missing), polls, goals or other live state.
@@ -328,6 +334,22 @@ public class ChatRecoveredEventArgs : EventArgs
     /// Video ID whose chat is read again
     /// </summary>
     public required string LiveId { get; set; }
+}
+
+/// <summary>
+/// EventArgs for WaitingForLivestream event
+/// </summary>
+public class WaitingForLivestreamEventArgs : EventArgs
+{
+    /// <summary>
+    /// The monitored channel's handle, when monitoring was started with one
+    /// </summary>
+    public string? Handle { get; set; }
+
+    /// <summary>
+    /// The monitored channel's id, when monitoring was started with one
+    /// </summary>
+    public string? ChannelId { get; set; }
 }
 
 /// <summary>

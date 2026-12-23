@@ -611,7 +611,9 @@ public class YTLiveChatServiceTests
             TaskCreationOptions.RunContinuationsAsynchronously
         );
         int chatStoppedCount = 0;
+        List<string?> waiting = [];
 
+        _service.WaitingForLivestream += (_, e) => waiting.Add(e.Handle);
         _service.LivestreamStarted += (s, e) => _ = startedTcs.TrySetResult(e);
         _service.LivestreamEnded += (s, e) => _ = endedTcs.TrySetResult(e);
         _service.ChatStopped += (s, e) => Interlocked.Increment(ref chatStoppedCount);
@@ -626,6 +628,7 @@ public class YTLiveChatServiceTests
 
         Assert.AreEqual(liveId, startedArgs.LiveId);
         Assert.AreEqual(liveId, endedArgs.LiveId);
+        Assert.AreEqual("monitorTarget", waiting[0], "The offline channel reads as waiting.");
         Assert.AreEqual(
             0,
             chatStoppedCount,
@@ -794,6 +797,68 @@ public class YTLiveChatServiceTests
             c => c.GetOptionsAsync(null, null, scheduledCandidate, It.IsAny<CancellationToken>()),
             Times.Never
         );
+        _service.Stop();
+    }
+
+    [TestMethod]
+    public async Task Start_ContinuousMonitorMode_FreeChatRoom_MovesToTheStreamThatGoesLive()
+    {
+        _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
+        _ytLiveChatOptions.LiveCheckFrequency = 50;
+        const string freeChat = "FREECHAT001";
+        const string liveStream = "LIVECAND002";
+        const string continuation = "cont_free_chat";
+        const string upcomingEntry = """
+            {"videoRenderer":{"videoId":"FREECHAT001","thumbnailOverlayTimeStatusRenderer":{"style":"UPCOMING"},"upcomingEventData":{"startTime":"1771405200"},"shortViewCountText":{"simpleText":"29 waiting"}}}
+            """;
+        const string liveEntry = """
+            {"videoRenderer":{"videoId":"LIVECAND002","thumbnailOverlayTimeStatusRenderer":{"style":"LIVE"},"shortViewCountText":{"simpleText":"10K watching"}}}
+            """;
+        _ = _mockYtHttpClient
+            .SetupSequence(c =>
+                c.GetStreamsPageAsync("monitorTarget", null, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync($"<html><body><script>{upcomingEntry}</script></body></html>")
+            .ReturnsAsync($"<html><body><script>{upcomingEntry}</script></body></html>")
+            .ReturnsAsync($"<html><body><script>{upcomingEntry}{liveEntry}</script></body></html>")
+            .ReturnsAsync($"<html><body><script>{upcomingEntry}{liveEntry}</script></body></html>");
+        _ = _mockYtHttpClient
+            .Setup(c => c.GetOptionsAsync(null, null, freeChat, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                WaitingRoomPage(
+                    UtilityTestData.GetSampleLivePageHtml(freeChat, "key", "cv", continuation)
+                )
+            );
+        _ = _mockYtHttpClient
+            .Setup(c => c.GetOptionsAsync(null, null, liveStream, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                UtilityTestData.GetSampleLivePageHtml(liveStream, "key", "cv", continuation)
+            );
+        _ = _mockYtHttpClient
+            .Setup(c => c.GetPlayerAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(PlayerFixture("waiting.rUEyequT3ro.2026-11-17.json"));
+        string continuingJson = UtilityTestData.WrapItemsInLiveChatResponse([], continuation);
+        _ = _mockYtHttpClient
+            .Setup(c => c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+                (JsonSerializer.Deserialize<LiveChatResponse>(continuingJson), continuingJson)
+            );
+
+        List<string> pages = [];
+        int ended = 0;
+        TaskCompletionSource<LivestreamStartedEventArgs> started = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        _service.InitialPageLoaded += (_, e) => pages.Add(e.LiveId);
+        _service.LivestreamEnded += (_, _) => Interlocked.Increment(ref ended);
+        _service.LivestreamStarted += (_, e) => _ = started.TrySetResult(e);
+
+        _service.Start(handle: "monitorTarget");
+
+        LivestreamStartedEventArgs args = await WaitForTcsResult(started, "LivestreamStarted");
+        Assert.AreEqual(liveStream, args.LiveId);
+        CollectionAssert.AreEqual(new[] { freeChat, liveStream }, pages.Take(2).ToArray());
+        Assert.AreEqual(0, Volatile.Read(ref ended), "The free chat never was a stream.");
         _service.Stop();
     }
 
