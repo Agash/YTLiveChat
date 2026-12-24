@@ -74,10 +74,10 @@ internal static class GiftWidgets
     }
 
     /// <summary>
-    /// A gift pinned to the ticker: the chat message id and how long it stays. A Super Sticker's ticker has its own
+    /// A gift pinned to the ticker, null for any other action. A Super Sticker's ticker has its own
     /// renderer and an amount, so a sponsor ticker around a sticker with no amount is a Jewels gift.
     /// </summary>
-    public static (string Id, TimeSpan Duration)? ToPinnedGift(this Action action)
+    public static PinnedGift? ToPinnedGift(this Action action)
     {
         LiveChatTickerSponsorItemRenderer? ticker = action
             .AddLiveChatTickerItemAction
@@ -98,11 +98,17 @@ internal static class GiftWidgets
             return null;
         }
 
-        return (
+        return new PinnedGift(
             ticker.Id!,
             TimeSpan.FromSeconds(
                 ticker.FullDurationSec > 0 ? ticker.FullDurationSec : ticker.DurationSec
-            )
+            ),
+            ticker.AuthorExternalChannelId ?? sticker.AuthorExternalChannelId,
+            [
+                .. (sticker.BackgroundGradient?.Colors ?? []).Select(static color =>
+                    color.ToHex6Color()!
+                ),
+            ]
         );
     }
 }

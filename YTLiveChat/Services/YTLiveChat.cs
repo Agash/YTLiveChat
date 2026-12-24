@@ -1985,7 +1985,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
     {
         if (action.ToPinnedGift() is { } pin)
         {
-            _gifts.Pinned(pin.Id, pin.Duration);
+            _gifts.Pinned(pin);
         }
 
         if (action.ToGiftOverlayId() is { } overlayId)

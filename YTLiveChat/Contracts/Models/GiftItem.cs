@@ -22,8 +22,8 @@ public class GiftItem
     public required string AuthorHandle { get; set; }
 
     /// <summary>
-    /// The sender's channel id (<c>UC…</c>), from the gift's popup (<c>giftAttributionItemViewModel</c>), which
-    /// arrives with the gift; null when the popup did not come in the same response.
+    /// The sender's channel id (<c>UC…</c>), from the gift's popup (<c>giftAttributionItemViewModel</c>) or its
+    /// place in the ticker, which arrive with the gift; null when neither came in the same response.
     /// </summary>
     public string? AuthorChannelId { get; set; }
 
@@ -64,6 +64,12 @@ public class GiftItem
     /// 12,000, 3 h at 39,500); null for a gift that is not pinned.
     /// </summary>
     public TimeSpan? TickerDuration { get; set; }
+
+    /// <summary>
+    /// The gradient of the card YouTube shows a pinned gift on, as hex codes (observed 2026-12: <c>"A900FF"</c>,
+    /// <c>"8689FC"</c>, <c>"A4A6FF"</c> for every gift); empty for a gift that is not pinned.
+    /// </summary>
+    public IReadOnlyList<string> BackgroundColors { get; set; } = [];
 
     /// <summary>
     /// Whether the gift plays its animation over the chat (<c>giftOverlayItemViewModel</c>), which YouTube does for

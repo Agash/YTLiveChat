@@ -16,7 +16,7 @@ internal sealed class GiftComboTracker
     private readonly Dictionary<string, PopupEntry> _popups = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Handle, string? Key), PopupEntry> _unlinkedPopups = [];
     private readonly Dictionary<(string Handle, string? Key), string> _giftsWithoutPopup = [];
-    private readonly Dictionary<string, TimeSpan> _pins = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PinnedGift> _pins = new(StringComparer.Ordinal);
     private readonly HashSet<string> _overlays = new(StringComparer.Ordinal);
 
     public void Reset()
@@ -28,10 +28,10 @@ internal sealed class GiftComboTracker
         _overlays.Clear();
     }
 
-    public void Pinned(string giftId, TimeSpan duration)
+    public void Pinned(PinnedGift pin)
     {
         Bound(_pins);
-        _pins[giftId] = duration;
+        _pins[pin.Id] = pin;
     }
 
     public void ShownOverChat(string giftId)
@@ -77,10 +77,12 @@ internal sealed class GiftComboTracker
     /// <summary>Adds what the widgets told about <paramref name="gift"/> before its message came.</summary>
     public void Complete(GiftItem gift)
     {
-        if (_pins.TryGetValue(gift.Id, out TimeSpan pinned))
+        if (_pins.TryGetValue(gift.Id, out PinnedGift? pin))
         {
             _ = _pins.Remove(gift.Id);
-            gift.TickerDuration = pinned;
+            gift.TickerDuration = pin.Duration;
+            gift.AuthorChannelId ??= pin.AuthorChannelId;
+            gift.BackgroundColors = pin.BackgroundColors;
         }
 
         gift.ShowsOverChat = _overlays.Remove(gift.Id);

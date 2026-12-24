@@ -21,7 +21,8 @@
   every interface language; and `GiftItem.ComboCount` for a gift sent several times in a row.
 - `GiftComboUpdated` (`GiftComboUpdatedEventArgs`): each further tap on a Jewels gift's Combo button, with the
   combo's new total. YouTube posts one chat message per combo and only raises the count on the gift's popup.
-- `GiftItem.AuthorChannelId` (from the gift's popup), `GiftItem.TickerDuration` (how long YouTube pins the gift,
+- `GiftItem.BackgroundColors`: the gradient of a pinned Jewels gift's card.
+- `GiftItem.AuthorChannelId` (from the gift's popup or its place in the ticker), `GiftItem.TickerDuration` (how long YouTube pins the gift,
   which grows with its price) and `GiftItem.ShowsOverChat` (the gift plays an animation over chat).
 - `StreamChatReplayAsync` (`ReplayChatItem`): a past stream's chat replay, from the start or from a point in the
   video, without sign-in: messages, Super Chats, stickers, memberships, gift memberships and Jewels gifts, each with

@@ -22,7 +22,7 @@ public class GiftComboTrackerTests
             Action action = JsonSerializer.Deserialize<Action>(json)!;
             if (action.ToPinnedGift() is { } pin)
             {
-                tracker.Pinned(pin.Id, pin.Duration);
+                tracker.Pinned(pin);
             }
 
             if (action.ToGiftOverlayId() is { } overlay)
@@ -100,9 +100,31 @@ public class GiftComboTrackerTests
         GiftItem gift = gifts.Single();
         Assert.AreEqual("oh_deer", gift.GiftKey);
         Assert.AreEqual(TimeSpan.FromSeconds(120), gift.TickerDuration);
+        CollectionAssert.AreEqual(
+            new[] { "A900FF", "8689FC", "A4A6FF" },
+            gift.BackgroundColors.ToArray()
+        );
         Assert.IsTrue(gift.ShowsOverChat);
         Assert.AreEqual("UCdeersender00000000000", gift.AuthorChannelId);
         Assert.IsEmpty(combos);
+    }
+
+    [TestMethod]
+    public void Complete_PinnedGiftWithoutPopup_TakesTheChannelFromThePin()
+    {
+        GiftComboTracker tracker = new();
+        tracker.Pinned(new PinnedGift("gift", TimeSpan.FromSeconds(60), "UCsender", ["A900FF"]));
+        GiftItem gift = new()
+        {
+            Id = "gift",
+            AuthorHandle = "@sender",
+            Text = "sent Sunshine",
+        };
+
+        tracker.Complete(gift);
+
+        Assert.AreEqual("UCsender", gift.AuthorChannelId);
+        Assert.AreEqual("A900FF", gift.BackgroundColors.Single());
     }
 
     [TestMethod]
