@@ -26,6 +26,11 @@ public record FetchOptions
     public required string Continuation { get; set; }
 
     /// <summary>
+    /// The id of the channel the stream is on; null when the page does not name it.
+    /// </summary>
+    public string? ChannelId { get; set; }
+
+    /// <summary>
     /// Whether the page the options came from showed the stream broadcasting (not a waiting room or a replay).
     /// </summary>
     public bool IsBroadcasting { get; set; }

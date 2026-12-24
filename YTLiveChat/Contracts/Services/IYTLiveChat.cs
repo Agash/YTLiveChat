@@ -307,6 +307,12 @@ public class InitialPageLoadedEventArgs : EventArgs
     /// Video ID selected or found
     /// </summary>
     public required string LiveId { get; set; }
+
+    /// <summary>
+    /// The id of the channel the stream is on, also when the chat was started by handle or live id; null when the
+    /// page does not name it
+    /// </summary>
+    public string? ChannelId { get; set; }
 }
 
 /// <summary>
@@ -372,6 +378,11 @@ public class LivestreamStartedEventArgs : EventArgs
     /// Video ID selected or found for the active livestream.
     /// </summary>
     public required string LiveId { get; set; }
+
+    /// <summary>
+    /// The id of the channel the stream is on; null when the page does not name it.
+    /// </summary>
+    public string? ChannelId { get; set; }
 }
 
 /// <summary>

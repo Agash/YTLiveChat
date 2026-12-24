@@ -37,7 +37,21 @@ internal static partial class Parser
             ClientVersion = clientVersion,
             Continuation = continuation,
             LiveId = liveId,
+            ChannelId = TryExtractOwnerChannelId(raw),
         };
+    }
+
+    // The player's details name the stream's channel; a page without them (see TryExtractLiveId) still links the
+    // channel below the video.
+    private static string? TryExtractOwnerChannelId(string raw)
+    {
+        Match match = ExternalChannelIdRegex().Match(raw);
+        if (!match.Success)
+        {
+            match = VideoOwnerRegex().Match(raw);
+        }
+
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     // The canonical link names the page's video. A page served behind YouTube's sign-in check ("confirm you're not
@@ -2259,6 +2273,15 @@ internal static partial class Parser
     )]
     private static partial Regex LiveIdRegex();
 
+    [GeneratedRegex("\"externalChannelId\":\\s*\"(UC[A-Za-z0-9_-]{22})\"", RegexOptions.Compiled)]
+    private static partial Regex ExternalChannelIdRegex();
+
+    [GeneratedRegex(
+        "\"videoOwnerRenderer\":.*?\"browseId\":\\s*\"(UC[A-Za-z0-9_-]{22})\"",
+        RegexOptions.Compiled | RegexOptions.Singleline
+    )]
+    private static partial Regex VideoOwnerRegex();
+
     [GeneratedRegex("\"isReplay\":\\s*(true)", RegexOptions.Compiled)]
     private static partial Regex ReplayRegex();
 
@@ -2358,6 +2381,20 @@ internal static partial class Parser
     );
 
     private static Regex LiveIdRegex() => _liveIdRegex;
+
+    private static readonly Regex _externalChannelIdRegex = new(
+        "\"externalChannelId\":\\s*\"(UC[A-Za-z0-9_-]{22})\"",
+        RegexOptions.Compiled
+    );
+
+    private static Regex ExternalChannelIdRegex() => _externalChannelIdRegex;
+
+    private static readonly Regex _videoOwnerRegex = new(
+        "\"videoOwnerRenderer\":.*?\"browseId\":\\s*\"(UC[A-Za-z0-9_-]{22})\"",
+        RegexOptions.Compiled | RegexOptions.Singleline
+    );
+
+    private static Regex VideoOwnerRegex() => _videoOwnerRegex;
 
     private static readonly Regex _replayRegex = new(
         "\"isReplay\":\\s*(true)",

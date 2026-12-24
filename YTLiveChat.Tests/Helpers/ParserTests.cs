@@ -1122,6 +1122,22 @@ public partial class ParserTests
     }
 
     [TestMethod]
+    [DataRow("\"externalChannelId\":\"UCSJ4gkVC6NrvII8umztf0Ow\"", "UCSJ4gkVC6NrvII8umztf0Ow")]
+    [DataRow(
+        "\"videoOwnerRenderer\":{\"title\":{\"runs\":[{\"navigationEndpoint\":{\"browseEndpoint\":{\"browseId\":\"UCSJ4gkVC6NrvII8umztf0Ow\"}}}]}}",
+        "UCSJ4gkVC6NrvII8umztf0Ow"
+    )]
+    [DataRow("", null)]
+    public void GetOptionsFromLivePage_NamesTheChannelOfTheStream(string data, string? expected)
+    {
+        string html =
+            UtilityTestData.GetSampleLivePageHtml("LIVETEST001", "KEY", "VERSION", "CONTINUATION")
+            + data;
+
+        Assert.AreEqual(expected, Parser.GetOptionsFromLivePage(html).ChannelId);
+    }
+
+    [TestMethod]
     public void GetOptionsFromLivePage_FinishedStreamHtml_ThrowsException()
     {
         string html = UtilityTestData.GetFinishedStreamPageHtml("FINISHED001");

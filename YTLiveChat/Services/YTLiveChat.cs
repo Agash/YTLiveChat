@@ -383,7 +383,13 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
 
                 waiting = false;
                 BeginActiveLivestream(_fetchOptionsInternal);
-                OnInitialPageLoaded(new() { LiveId = _fetchOptionsInternal.LiveId });
+                OnInitialPageLoaded(
+                    new()
+                    {
+                        LiveId = _fetchOptionsInternal.LiveId,
+                        ChannelId = _fetchOptionsInternal.ChannelId,
+                    }
+                );
                 _logger.LogInformation(
                     "Initial page loaded for Live ID: {LiveId}. Starting polling loop...",
                     _fetchOptionsInternal.LiveId
@@ -593,7 +599,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
             // While waiting for a stream, one found inaccessible stays set aside until its retry time.
             _lastInaccessibleLiveId = null;
             _temporaryInaccessibleAutoDetectedLiveIds.Clear();
-            AnnounceBroadcast(options.LiveId);
+            AnnounceBroadcast(options);
         }
         else
         {
@@ -607,10 +613,10 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         }
     }
 
-    private void AnnounceBroadcast(string liveId)
+    private void AnnounceBroadcast(FetchOptions options)
     {
         _activeLiveBroadcasting = true;
-        OnLivestreamStarted(new() { LiveId = liveId });
+        OnLivestreamStarted(new() { LiveId = options.LiveId, ChannelId = options.ChannelId });
     }
 
     /// <summary>
@@ -650,7 +656,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         if (liveId == _activeLiveId && Parser.IsBroadcastingPlayerResponse(playerJson))
         {
             _logger.LogInformation("Live ID {LiveId} is broadcasting.", liveId);
-            AnnounceBroadcast(liveId);
+            AnnounceBroadcast(options);
             return false;
         }
 
