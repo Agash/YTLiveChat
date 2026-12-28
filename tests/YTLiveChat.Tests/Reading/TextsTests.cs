@@ -40,6 +40,8 @@ public sealed class TextsTests
     [DataRow("//yt3.ggpht.com/a.png", "https://yt3.ggpht.com/a.png")]
     [DataRow("https://yt3.ggpht.com/a.png", "https://yt3.ggpht.com/a.png")]
     [DataRow("relative", null)]
+    [DataRow("file:///C:/x.png", null)]
+    [DataRow("javascript:alert(1)", null)]
     [DataRow(null, null)]
     public void ToUri_Address_IsAbsoluteOrNull(string? address, string? expected) =>
         Assert.AreEqual(expected is null ? null : new Uri(expected), Texts.ToUri(address));

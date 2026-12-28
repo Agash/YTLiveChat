@@ -41,6 +41,7 @@ or more.
 - Starting a client again while the first chat still ended cleared the state of the second.
 - `ReactionsReceived` reads stretches of time that have reactions. YouTube sends their intensity as a fraction.
 - One action the library cannot read no longer costs the rest of the answer.
+- A channel that is live with two streams at once: the one being read stays, also when the chat had to be opened again.
 - A waiting room does not count as live on addresses YouTube shows its sign-in check.
 - A milestone without a message no longer repeats the level as its message.
 - The level of a membership is read in every language, and keeps an exclamation mark of its own.

@@ -129,7 +129,11 @@ internal static class Texts
     {
         string? address = endpoint?.CommandMetadata?.WebCommandMetadata?.Url
             ?? endpoint?.UrlEndpoint?.Url;
-        if (address is null || !Uri.TryCreate(_youTube, address, out Uri? url))
+        if (
+            address is null
+            || !Uri.TryCreate(_youTube, address, out Uri? url)
+            || !IsWebAddress(url)
+        )
         {
             return null;
         }
@@ -147,11 +151,13 @@ internal static class Texts
     /// <summary>The handle a channel's address ends with; null when it ends with something else.</summary>
     public static string? HandleIn(string? address) => ToHandle(address?.Split('/')[^1]);
 
-    /// <summary>An address YouTube wrote, which may leave out the scheme (<c>//yt3.ggpht.com/...</c>).</summary>
+    /// <summary>An address YouTube wrote, which may leave out the scheme (<c>//yt3.ggpht.com/...</c>); null for one that is not on the web.</summary>
     public static Uri? ToUri(string? address)
     {
         string? absolute = address is ['/', '/', ..] ? "https:" + address : address;
-        return Uri.TryCreate(absolute, UriKind.Absolute, out Uri? uri) ? uri : null;
+        return Uri.TryCreate(absolute, UriKind.Absolute, out Uri? uri) && IsWebAddress(uri)
+            ? uri
+            : null;
     }
 
     /// <summary>The time YouTube gives in microseconds, or <paramref name="now"/> when it gives none.</summary>
@@ -159,6 +165,9 @@ internal static class Texts
         timestampUsec is { } microseconds
             ? DateTimeOffset.UnixEpoch.AddTicks(microseconds * 10)
             : now;
+
+    // A link in a message must not make the reader's program open a file or run a script.
+    private static bool IsWebAddress(Uri uri) => uri.Scheme is "https" or "http";
 
     private static EmojiPart ToPart(Emoji emoji)
     {

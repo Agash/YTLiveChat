@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 
 namespace YTLiveChat.Internal;
@@ -17,13 +16,13 @@ internal sealed class RawActionLog(SessionContext session)
             return;
         }
 
-        StringBuilder lines = new();
-        foreach (JsonElement action in actions)
-        {
-            _ = lines
-                .Append(action.GetRawText().Replace("\n", string.Empty, StringComparison.Ordinal))
-                .Append('\n');
-        }
+        // A line break in JSON is only ever between two values; one within a text is written as \n.
+        IEnumerable<string> lines = actions.Select(static action =>
+            action
+                .GetRawText()
+                .Replace("\r", string.Empty, StringComparison.Ordinal)
+                .Replace("\n", string.Empty, StringComparison.Ordinal)
+        );
 
         try
         {
@@ -32,8 +31,7 @@ internal sealed class RawActionLog(SessionContext session)
                 _ = Directory.CreateDirectory(folder);
             }
 
-            await File.AppendAllTextAsync(path, lines.ToString(), cancellationToken)
-                .ConfigureAwait(false);
+            await File.AppendAllLinesAsync(path, lines, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

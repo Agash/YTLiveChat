@@ -246,6 +246,30 @@ public sealed class FollowChannelTests
 
     [TestMethod]
     [Timeout(20_000, CooperativeCancellation = true)]
+    public async Task Start_ChannelLiveWithTwoStreams_StaysWithTheOneItReads()
+    {
+        await using ClientRig rig = Rig();
+        _ = rig
+            .YouTube.Answer(
+                Streams,
+                Pages.Streams(("live", StreamStatus.Live), ("vertical", StreamStatus.Live)),
+                Pages.Streams(("vertical", StreamStatus.Live), ("live", StreamStatus.Live))
+            )
+            .Answer("watch?v=live", Pages.Watch("live"), Pages.Watch("live", "again"))
+            .Answer("watch?v=vertical", Pages.Watch("vertical", "other"))
+            .Answer("get_live_chat#start", new HttpRequestException("reset"))
+            .Answer("get_live_chat#other", Pages.Chat("other", Fixtures.Message("m0")))
+            .Answer("get_live_chat#again", Pages.Chat("again", Fixtures.Message("m1")));
+
+        rig.Client.Start(ClientRig.Source);
+        ChatReceivedEventArgs first = await rig.Events.WaitForAsync<ChatReceivedEventArgs>(Token);
+
+        Assert.AreEqual("m1", first.ChatItem.Id);
+        Assert.HasCount(1, rig.Events.All<LivestreamStartedEventArgs>());
+    }
+
+    [TestMethod]
+    [Timeout(20_000, CooperativeCancellation = true)]
     public async Task Start_ChannelThatDoesNotExist_Fails()
     {
         await using ClientRig rig = Rig();

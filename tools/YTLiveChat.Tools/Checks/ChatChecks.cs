@@ -196,6 +196,57 @@ internal sealed class ChatChecks(Channels channels)
         CancellationToken cancellationToken
     ) => FailsAsync(LiveChatSource.FromVideoId(video), expected, cancellationToken);
 
+    private static async Task<string> ReopenAsync(CancellationToken cancellationToken)
+    {
+        using FailingHandler failing = new(failFrom: 3, failTo: 8);
+        using HttpClient http = new(failing);
+        ChatWatch watch = await ChatWatch
+            .RunAsync(
+                LiveChatSource.FromHandle(Samples.EndlessChannel),
+                TimeSpan.FromSeconds(120),
+                cancellationToken,
+                new YTLiveChatOptions { FollowChannel = true },
+                static args => args is ChatRecoveredEventArgs,
+                http
+            )
+            .ConfigureAwait(false);
+        string[] ids = watch.MessageIds;
+        Expect(watch.All<ChatRecoveredEventArgs>().Any(), $"it did not recover; {watch.Errors}");
+        string started = string.Join(
+            ", ",
+            watch.All<LivestreamStartedEventArgs>().Select(static e => e.VideoId)
+        );
+        Expect(
+            watch.All<LivestreamStartedEventArgs>().Count() == 1,
+            $"it should have started once: {started}; {watch.Errors}"
+        );
+        Expect(!watch.All<LivestreamEndedEventArgs>().Any(), "the stream ended");
+        Expect(ids.Distinct(StringComparer.Ordinal).Count() == ids.Length, "messages came twice");
+        return $"{watch.All<ErrorOccurredEventArgs>().Count()} errors, {ids.Length} messages, none twice";
+    }
+
+    private static async Task<string> RestartAsync(CancellationToken cancellationToken)
+    {
+        await using YTLiveChatClient client = new();
+        List<string> log = [];
+        TaskCompletionSource second = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource first = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.InitialPageLoaded += (_, e) =>
+        {
+            log.Add(e.VideoId);
+            _ = (e.VideoId == Samples.OtherEndless ? second : first).TrySetResult();
+        };
+        client.ChatStopped += (_, e) => log.Add(e.Reason.ToString());
+        client.Start(_endless);
+        await first.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        client.Start(LiveChatSource.FromVideoId(Samples.OtherEndless));
+        await second.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await client.StopAsync().ConfigureAwait(false);
+        string seen = string.Join(", ", log);
+        Expect(seen == $"{Samples.Endless}, Stopped, {Samples.OtherEndless}, Stopped", seen);
+        return seen;
+    }
+
     private async Task<string> BusiestAsync(CancellationToken cancellationToken)
     {
         ChannelStream busiest = channels.One(static s => s.Stream.Status == StreamStatus.Live);
@@ -353,52 +404,5 @@ internal sealed class ChatChecks(Channels channels)
         }
 
         throw new CheckFailedException($"none found:{seen}");
-    }
-
-    private async Task<string> ReopenAsync(CancellationToken cancellationToken)
-    {
-        using FailingHandler failing = new(failFrom: 3, failTo: 8);
-        using HttpClient http = new(failing);
-        ChatWatch watch = await ChatWatch
-            .RunAsync(
-                LiveChannel,
-                TimeSpan.FromSeconds(120),
-                cancellationToken,
-                new YTLiveChatOptions { FollowChannel = true },
-                static args => args is ChatRecoveredEventArgs,
-                http
-            )
-            .ConfigureAwait(false);
-        string[] ids = watch.MessageIds;
-        Expect(watch.All<ChatRecoveredEventArgs>().Any(), $"it did not recover; {watch.Errors}");
-        Expect(watch.All<LivestreamStartedEventArgs>().Count() == 1, "the stream started twice");
-        Expect(!watch.All<LivestreamEndedEventArgs>().Any(), "the stream ended");
-        Expect(ids.Distinct(StringComparer.Ordinal).Count() == ids.Length, "messages came twice");
-        return $"{watch.All<ErrorOccurredEventArgs>().Count()} errors, {ids.Length} messages, none twice";
-    }
-
-    private async Task<string> RestartAsync(CancellationToken cancellationToken)
-    {
-        await using YTLiveChatClient client = new();
-        List<string> log = [];
-        TaskCompletionSource second = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        string other = channels
-            .One(static s => s.Stream.Status == StreamStatus.Live)
-            .Stream.VideoId;
-        TaskCompletionSource first = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        client.InitialPageLoaded += (_, e) =>
-        {
-            log.Add(e.VideoId);
-            _ = (e.VideoId == other ? second : first).TrySetResult();
-        };
-        client.ChatStopped += (_, e) => log.Add(e.Reason.ToString());
-        client.Start(_endless);
-        await first.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
-        client.Start(LiveChatSource.FromVideoId(other));
-        await second.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
-        await client.StopAsync().ConfigureAwait(false);
-        string seen = string.Join(", ", log);
-        Expect(seen == $"{Samples.Endless}, Stopped, {other}, Stopped", seen);
-        return seen;
     }
 }

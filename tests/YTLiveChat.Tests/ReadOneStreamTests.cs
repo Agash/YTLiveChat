@@ -438,7 +438,9 @@ public sealed class ReadOneStreamTests
             .YouTube.Answer("watch?v=video", Pages.Watch("video"))
             .Answer(
                 ClientRig.Chat,
-                Pages.Chat(next: null, Fixtures.Message("m1"), Fixtures.Message("m2"))
+                Pages
+                    .Chat(next: null, Fixtures.Message("m1"), Fixtures.Message("m2"))
+                    .ReplaceLineEndings("\r\n")
             );
 
         rig.Client.Start(_video);

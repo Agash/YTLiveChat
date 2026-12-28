@@ -13,6 +13,9 @@ internal sealed class LiveStreamFinder(LiveChatSource source, SessionContext ses
     private readonly Dictionary<string, DateTimeOffset> _setAside = [with(StringComparer.Ordinal)];
     private string? _lastInaccessible;
 
+    // The stream whose page was read last.
+    private string? _opened;
+
     /// <summary>Gets a value indicating whether the source is a channel that is followed from stream to stream.</summary>
     public bool Follows { get; } = source.IsChannel && session.Options.FollowChannel;
 
@@ -86,6 +89,7 @@ internal sealed class LiveStreamFinder(LiveChatSource source, SessionContext ses
         try
         {
             var page = WatchPage.Read(html, target.VideoId);
+            _opened = page.VideoId;
             return page.IsReplay
                 ? throw new LiveChatException(
                     LiveChatFailure.StreamEnded,
@@ -118,9 +122,11 @@ internal sealed class LiveStreamFinder(LiveChatSource source, SessionContext ses
             [
                 .. StreamsPageReader.Read(html).Where(stream => !IsPassedOver(stream.VideoId)),
             ];
-            StreamInfo? picked = Array.Find(streams, static stream =>
-                stream.Status == StreamStatus.Live
-            );
+            // A channel can be live with several at once, whose order in the tab changes; the one being read stays.
+            StreamInfo? picked = streams
+                .Where(static stream => stream.Status == StreamStatus.Live)
+                .OrderByDescending(stream => stream.VideoId == _opened)
+                .FirstOrDefault();
             if (picked is null && !onlyLive)
             {
                 picked = streams
