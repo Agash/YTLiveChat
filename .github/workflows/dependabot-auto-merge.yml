@@ -6,7 +6,7 @@ name: Dependabot auto-merge
 #
 # Major updates are deliberately excluded. They are the ones that change behaviour, and the grouping
 # in dependabot.yml already keeps each of them on its own pull request so it can be read.
-on: pull_request_target
+on: pull_request
 
 permissions:
   contents: write
@@ -16,10 +16,9 @@ jobs:
   auto-merge:
     name: Enable auto-merge
     runs-on: ubuntu-latest
-    if: github.actor == 'dependabot[bot]'
+    # The author, not the actor: a rebase or a re-run started by a maintainer keeps the update queued.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'Agash/YTLiveChat'
     steps:
-      # pull_request_target runs with a writable token against the base repository, so nothing from
-      # the pull request's own code is checked out or executed here.
       - name: Fetch update metadata
         id: metadata
         uses: dependabot/fetch-metadata@v3
