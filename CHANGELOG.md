@@ -43,6 +43,7 @@ or more.
 - One action the library cannot read no longer costs the rest of the answer.
 - A channel that is live with two streams at once: the one being read stays, also when the chat had to be opened again.
 - A waiting room does not count as live on addresses YouTube shows its sign-in check.
+- On such an address an uploaded video and a stream that is over are told apart from one that needs a sign-in.
 - A milestone without a message no longer repeats the level as its message.
 - The level of a membership is read in every language, and keeps an exclamation mark of its own.
 - "5 2434" in a text is not read as 52434.

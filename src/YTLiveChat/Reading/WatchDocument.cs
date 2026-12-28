@@ -80,6 +80,22 @@ internal sealed record WatchDocument(
             _ => "The video is not a live stream.",
         };
 
+    // YouTube's sign-in check hides the player alone. The date below it still tells an upload ("Apr 24, 2005") and a
+    // stream that is over ("Streamed live on ...") from one that a sign-in would show.
+    private static LiveChatFailure BehindSignIn(string? date) =>
+        date switch
+        {
+            null => LiveChatFailure.SignInRequired,
+            _ when date.StartsWith("Streamed", StringComparison.Ordinal)
+                    || date.StartsWith("Premiered", StringComparison.Ordinal) =>
+                LiveChatFailure.StreamEnded,
+            _ when date.StartsWith("Started", StringComparison.Ordinal)
+                    || date.StartsWith("Scheduled", StringComparison.Ordinal)
+                    || date.StartsWith("Premiere", StringComparison.Ordinal) =>
+                LiveChatFailure.SignInRequired,
+            _ => LiveChatFailure.NoStream,
+        };
+
     private LiveChatFailure FailureOf(ReadOnlySpan<byte> page)
     {
         string? status = Player?.PlayabilityStatus?.Status;
@@ -94,7 +110,7 @@ internal sealed record WatchDocument(
             "ERROR" => LiveChatFailure.VideoUnavailable,
             _ when Results?.ConversationBar?.ConversationBarRenderer?.AvailabilityMessage
                     is not null => LiveChatFailure.ChatDisabled,
-            "LOGIN_REQUIRED" => LiveChatFailure.SignInRequired,
+            "LOGIN_REQUIRED" => BehindSignIn(PrimaryInfo?.DateText.ToPlainText()),
             _ when Player
                     ?.Microformat
                     ?.PlayerMicroformatRenderer

@@ -65,6 +65,23 @@ public sealed class WatchPageTests
         );
 
     [TestMethod]
+    [DataRow("Apr 24, 2005", LiveChatFailure.NoStream)]
+    [DataRow("Streamed live on Nov 15, 2026", LiveChatFailure.StreamEnded)]
+    [DataRow("Premiered Nov 15, 2026", LiveChatFailure.StreamEnded)]
+    [DataRow("Started streaming 2 hours ago", LiveChatFailure.SignInRequired)]
+    [DataRow("Scheduled for Jan 1, 2027", LiveChatFailure.SignInRequired)]
+    public void Read_NoChatBehindSignInCheck_GoesByTheDate(string date, LiveChatFailure failure) =>
+        AssertFails(
+            failure,
+            Encoding.UTF8.GetBytes(
+                """
+                <script>var ytInitialPlayerResponse = {"playabilityStatus":{"status":"LOGIN_REQUIRED"}};</script>
+                <script>var ytInitialData = {"currentVideoEndpoint":{"watchEndpoint":{"videoId":"video"}},"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[{"videoPrimaryInfoRenderer":{"dateText":{"simpleText":"DATE"}}}]}}}}};</script>
+                """.Replace("DATE", date, StringComparison.Ordinal)
+            )
+        );
+
+    [TestMethod]
     [DataRow("<html></html>")]
     [DataRow("""<form action="https://consent.youtube.com/save"></form>""")]
     public void Read_PageWithoutData_IsUnexpected(string page) =>
