@@ -1,0 +1,2 @@
+T:System.CodeDom.Compiler.GeneratedCodeAttribute
+T:System.Runtime.CompilerServices.AsyncStateMachineAttribute

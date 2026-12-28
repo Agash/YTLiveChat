@@ -1,0 +1,18 @@
+{
+  "continuation": {"timedContinuationData": {"timeoutMs": 60000, "continuation": "token-1"}},
+  "actions": [
+    {"updateViewershipAction": {"viewCount": {"videoViewCountRenderer": {"isLive": false}}}},
+    {"updateDateTextAction": {"dateText": {"simpleText": "Streamed live on Nov 7, 2026"}}}
+  ],
+  "frameworkUpdates": {
+    "entityBatchUpdate": {
+      "mutations": [
+        {
+          "entityKey": "token-2",
+          "type": "ENTITY_MUTATION_TYPE_REPLACE",
+          "payload": {"likeCountEntity": {"likeCountIfIndifferentNumber": "3565"}}
+        }
+      ]
+    }
+  }
+}

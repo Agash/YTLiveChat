@@ -1,0 +1,34 @@
+{
+  "continuation": {"timedContinuationData": {"timeoutMs": 5000, "continuation": "token-1"}},
+  "actions": [
+    {
+      "updateViewershipAction": {
+        "viewCount": {
+          "videoViewCountRenderer": {
+            "viewCount": {"simpleText": "2,310 watching now"},
+            "isLive": true,
+            "originalViewCount": "2310"
+          }
+        }
+      }
+    },
+    {"updateDateTextAction": {"dateText": {"simpleText": "Started streaming less than 1 minute ago"}}},
+    {"updateTitleAction": {"title": {"runs": [{"text": "A stream"}]}}},
+    {
+      "updateDescriptionAction": {
+        "description": {"runs": [{"text": "What the stream is about, with "}, {"text": "‪@channel‬"}]}
+      }
+    }
+  ],
+  "frameworkUpdates": {
+    "entityBatchUpdate": {
+      "mutations": [
+        {
+          "entityKey": "token-2",
+          "type": "ENTITY_MUTATION_TYPE_REPLACE",
+          "payload": {"likeCountEntity": {"likeCountIfIndifferentNumber": "921"}}
+        }
+      ]
+    }
+  }
+}

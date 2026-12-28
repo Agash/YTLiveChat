@@ -1,7 +1,41 @@
 <Project>
   <PropertyGroup>
+    <!-- Reproducibility is delegated to DotNet.ReproducibleBuilds rather than restated here.
+         It sets DebugType to embedded (so the portable PDB with its Source Link map travels
+         inside the assembly and no symbol package is needed), turns on
+         ContinuousIntegrationBuild for every CI provider it recognises, and publishes the
+         repository URL, branch and commit into the nuspec. Source Link itself ships in the
+         SDK. Deterministic is already the SDK default. -->
+    <!-- C# 15 with its memory safety rules, which are a preview feature: every unsafe operation is marked where it
+         happens. The library has none; the JSON source generator marks its own and needs AllowUnsafeBlocks. -->
+    <LangVersion>preview</LangVersion>
+    <Features>$(Features);updated-memory-safety-rules</Features>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
     <AnalysisLevel>latest</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Authors>Agash</Authors>
+    <Company>Agash</Company>
+    <Copyright>Copyright (c) Agash 2026</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/Agash/YTLiveChat</RepositoryUrl>
+    <PackageTags>youtube;live-chat;livestream;streamer;super-chat;innertube</PackageTags>
+    <PackageProjectUrl>https://github.com/Agash/YTLiveChat</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <!-- Strict would want the same of both, and .NET gives enums and attributes more than .NET Standard does. -->
+    <EnableStrictModeForCompatibleFrameworksInPackage>false</EnableStrictModeForCompatibleFrameworksInPackage>
+    <EnableStrictModeForCompatibleTfms>false</EnableStrictModeForCompatibleTfms>
+    <ApiCompatEnableRuleAttributesMustMatch>true</ApiCompatEnableRuleAttributesMustMatch>
+    <ApiCompatEnableRuleCannotChangeParameterName>true</ApiCompatEnableRuleCannotChangeParameterName>
+    <MinVerTagPrefix>v</MinVerTagPrefix>
   </PropertyGroup>
 </Project>

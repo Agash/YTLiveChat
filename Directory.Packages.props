@@ -5,8 +5,11 @@
   <!-- $(DotNetPackageVersion) follows the target framework; Directory.Build.targets sets it. -->
   <ItemGroup>
     <PackageVersion Include="DotNet.ReproducibleBuilds" Version="2.0.5" />
-    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="$(DotNetPackageVersion)" />
     <PackageVersion Include="Microsoft.Bcl.TimeProvider" Version="$(DotNetPackageVersion)" />
+    <PackageVersion
+      Include="Microsoft.Extensions.DependencyInjection"
+      Version="$(DotNetPackageVersion)"
+    />
     <PackageVersion
       Include="Microsoft.Extensions.DependencyInjection.Abstractions"
       Version="$(DotNetPackageVersion)"
@@ -32,7 +35,6 @@
     />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
-    <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="MSTest" Version="4.5.3" />
     <PackageVersion Include="System.Text.Json" Version="$(DotNetPackageVersion)" />
     <PackageVersion Include="System.Threading.Channels" Version="$(DotNetPackageVersion)" />

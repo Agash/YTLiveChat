@@ -10,4 +10,29 @@
       Condition="'$(TargetFramework)' != '' and $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"
       >11.0.1</DotNetPackageVersion>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' != '' and $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
+    <Features>$(Features);runtime-async=on</Features>
+  </PropertyGroup>
+  <!-- Runs after individual .csproj files, so $(IsPackable) is already set. -->
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None
+      Include="$(MSBuildThisFileDirectory)README.md"
+      Pack="true"
+      PackagePath="/"
+      Link="README.md"
+      Visible="false"
+    />
+    <None
+      Include="$(MSBuildThisFileDirectory)LICENSE.txt"
+      Pack="true"
+      PackagePath=""
+      Visible="false"
+    />
+  </ItemGroup>
+
+  <!-- What the compiler and the JSON source generator write differs between the frameworks: .NET 11 needs no async
+       state machines, and each generator names its own version. Neither is part of the API. -->
+  <ItemGroup>
+    <ApiCompatExcludeAttributesFile Include="$(MSBuildThisFileDirectory)PackageValidation.ExcludedAttributes.txt" />
+  </ItemGroup>
 </Project>

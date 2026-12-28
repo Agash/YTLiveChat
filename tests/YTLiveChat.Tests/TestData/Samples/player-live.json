@@ -1,0 +1,9 @@
+{
+  "playabilityStatus": {"status": "UNPLAYABLE"},
+  "videoDetails": {"videoId": "video-00001", "isLive": true},
+  "microformat": {
+    "playerMicroformatRenderer": {
+      "liveBroadcastDetails": {"isLiveNow": true, "startTimestamp": "2026-11-17T12:01:35+00:00"}
+    }
+  }
+}

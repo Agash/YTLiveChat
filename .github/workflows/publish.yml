@@ -1,16 +1,15 @@
-name: publish
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+name: Build, Test, and Publish YTLiveChat
 
 on:
   workflow_dispatch:
   push:
     branches: [ master ]
   pull_request:
-    branches: [ '*' ]
+    branches: [ master ]
   release:
     types: [ published ]
-
-permissions:
-  contents: read
 
 env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
@@ -22,9 +21,11 @@ defaults:
     shell: pwsh
 
 jobs:
-  build_test_and_pack:
-    name: Build, Test, and Pack NuGet Packages
+  build_and_test:
+    # The name branch protection asks for.
+    name: build-and-test
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
       # Signing the provenance statement for the packages this job produces. Stated explicitly
@@ -32,98 +33,154 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0   # MinVer needs full history
 
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-            11.0.x
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+        dotnet-version: 10.0.x
 
-      - name: Restore Dependencies
-        run: dotnet restore YTLiveChat.sln
+    - name: Restore dependencies
+      run: dotnet restore YTLiveChat.slnx
 
-      - name: Build Solution
-        run: dotnet build YTLiveChat.sln --configuration Release --no-restore
-        
-      - name: Run Tests for .NET 11.0
-        run: dotnet test --project ${{ github.workspace }}/YTLiveChat.Tests/YTLiveChat.Tests.csproj --configuration Release --framework net11.0 --no-build --report-trx --report-trx-filename test-results-net11.trx
+    - name: Check formatting
+      run: |
+        dotnet tool restore
+        dotnet csharpier check .
 
-      - name: Run Tests for .NET 10.0
-        run: dotnet test --project ${{ github.workspace }}/YTLiveChat.Tests/YTLiveChat.Tests.csproj --configuration Release --framework net10.0 --no-build --report-trx --report-trx-filename test-results-net10.trx
+    - name: Build solution
+      run: dotnet build YTLiveChat.slnx --configuration Release --no-restore
 
-      
-      # Optional: Add a step to publish test results if you want them as artifacts or for PR checks
-      - name: Upload Test Results
-        if: always() # Run this step even if previous steps fail, to upload any partial results
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results
-          path: '**/*.trx' # Path to trx files in the test project's output
-          retention-days: 1
+    - name: Run unit tests
+      # global.json opts dotnet test into Microsoft.Testing.Platform.
+      run: dotnet test --project ${{ github.workspace }}/tests/YTLiveChat.Tests/YTLiveChat.Tests.csproj --configuration Release --no-build -- --coverage --coverage-settings coverage.settings.xml --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 
-      - name: Pack Core Library (YTLiveChat)
-        run: dotnet pack YTLiveChat/YTLiveChat.csproj --configuration Release --no-build --output ${{ env.NuGetDirectory }}
+    - name: Summarize coverage
+      # Renders the cobertura totals into the run summary. Uploading the raw XML alone means nobody
+      # ever looks at it; this puts the numbers on the run page itself.
+      if: always()
+      shell: bash
+      run: |
+        python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+        import glob, xml.etree.ElementTree as ET
 
-      - name: Pack DI Extension Library (YTLiveChat.DependencyInjection)
-        run: dotnet pack YTLiveChat.DependencyInjection/YTLiveChat.DependencyInjection.csproj --configuration Release --no-build --output ${{ env.NuGetDirectory }}
+        files = sorted(glob.glob('**/coverage.cobertura.xml', recursive=True))
+        if not files:
+            print('### Coverage\n\nNo coverage report was produced.')
+            raise SystemExit(0)
 
-      - name: List Packages Created
-        run: Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Include *.nupkg | Select-Object FullName, Length
+        # Multi-targeted runs emit one report per TFM; they cover the same code, so report the first
+        # and note how many were produced rather than double-counting.
+        root = ET.parse(files[0]).getroot()
 
-      - name: Attest build provenance
-        # Records, in a signed statement GitHub hosts, which workflow and which commit produced these
-        # exact package files. Anyone who downloads the package can verify it came from this repository
-        # rather than from someone who republished it under the same name.
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-path: ${{ env.NuGetDirectory }}/*.nupkg
-      - name: Upload NuGet Packages Artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: nuget-packages
-          if-no-files-found: error
-          retention-days: 1
-          path: ${{ env.NuGetDirectory }}/*.nupkg
+        def pct(attr):
+            return float(root.get(attr) or 0) * 100
 
-  deploy:
-    name: Deploy Packages to NuGet.org
-    if: github.event_name == 'release' && github.event.action == 'published'
+        print('### Coverage\n')
+        print('| Metric | Covered | Total | Rate |')
+        print('| --- | ---: | ---: | ---: |')
+        print(f"| Lines | {root.get('lines-covered')} | {root.get('lines-valid')} | {pct('line-rate'):.1f}% |")
+        print(f"| Branches | {root.get('branches-covered')} | {root.get('branches-valid')} | {pct('branch-rate'):.1f}% |")
+
+        packages = root.findall('.//package')
+        if packages:
+            print('\n<details><summary>Per assembly</summary>\n')
+            print('| Assembly | Lines | Branches |')
+            print('| --- | ---: | ---: |')
+            for p in sorted(packages, key=lambda p: p.get('name') or ''):
+                lr = float(p.get('line-rate') or 0) * 100
+                br = float(p.get('branch-rate') or 0) * 100
+                print(f"| {p.get('name')} | {lr:.1f}% | {br:.1f}% |")
+            print('\n</details>')
+
+        if len(files) > 1:
+            print(f"\n_{len(files)} reports produced (one per target framework); totals shown for `{files[0]}`._")
+        PY
+
+    - name: Upload coverage report
+      uses: actions/upload-artifact@v7
+      with:
+        name: coverage
+        if-no-files-found: warn
+        retention-days: 7
+        path: '**/coverage.cobertura.xml'
+
+    - name: AOT publish sample (smoke test)
+      run: dotnet publish samples/YTLiveChat.Sample/YTLiveChat.Sample.csproj --configuration Release --runtime linux-x64 --self-contained
+
+    - name: Pack packages
+      if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'release'
+      run: dotnet pack YTLiveChat.slnx --configuration Release --no-build --output ${{ env.NuGetDirectory }}
+
+    - name: Verify expected packages
+      if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'release'
+      run: |
+        $expected = @(
+          'Agash.YTLiveChat',
+          'Agash.YTLiveChat.DependencyInjection'
+        )
+        $packed = Get-ChildItem "${{ env.NuGetDirectory }}" -Filter *.nupkg |
+          ForEach-Object { $_.Name -replace '\.\d+.*\.nupkg$', '' }
+        $missing = $expected | Where-Object { $_ -notin $packed }
+        if ($missing.Count -gt 0) {
+          throw "Missing expected packages: $($missing -join ', ')"
+        }
+        Write-Host "All $($expected.Count) expected packages verified."
+
+    - name: Attest build provenance
+      # Records, in a signed statement GitHub hosts, which workflow and which commit produced these
+      # exact package files. Anyone who downloads the package can verify it came from this repository
+      # rather than from someone who republished it under the same name.
+      if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'release'
+      uses: actions/attest-build-provenance@v4
+      with:
+        subject-path: ${{ env.NuGetDirectory }}/*.nupkg
+    - name: Upload package artifact
+      if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'release'
+      uses: actions/upload-artifact@v7
+      with:
+        name: nuget-package
+        if-no-files-found: error
+        retention-days: 1
+        path: ${{ env.NuGetDirectory }}/*.nupkg
+
+  publish_nuget:
+    name: Publish NuGet Packages
+    needs: [ build_and_test ]
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
-    needs: [build_test_and_pack] # Depend on the combined job
+    # Declaring an environment is what makes GitHub record a deployment, which is what
+    # surfaces the Deployments tab and the package link on the repo home page.
     environment:
       name: nuget.org
       url: https://www.nuget.org/packages/Agash.YTLiveChat
     permissions:
       contents: read
-      id-token: write
+      id-token: write   # OIDC trusted publishing.
+
     steps:
-      - name: Download NuGet Packages Artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: nuget-packages
-          path: ${{ env.NuGetDirectory }}
+    - name: Download package artifact
+      uses: actions/download-artifact@v8
+      with:
+        name: nuget-package
+        path: ${{ env.NuGetDirectory }}
 
-      - name: List Downloaded Packages
-        run: Get-ChildItem "${{ env.NuGetDirectory }}" -Filter *.nupkg | Select-Object FullName, Length
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v6
 
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v6
+    - name: NuGet login (OIDC trusted publisher)
+      id: login
+      uses: NuGet/login@v1
+      with:
+        user: Agash
 
-      - name: NuGet login
-        id: login
-        uses: NuGet/login@v1
-        with:
-          user: Agash
-
-      - name: Publish NuGet Packages
-        run: |
-          Get-ChildItem "${{ env.NuGetDirectory }}" -Filter *.nupkg | ForEach-Object {
-              Write-Host "Pushing $($_.FullName)..."
-              dotnet nuget push $_.FullName --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
-          }
+    - name: Publish packages
+      run: |
+        foreach ($file in (Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Include *.nupkg)) {
+          Write-Host "Pushing package: $($file.FullName)"
+          dotnet nuget push $file --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        }

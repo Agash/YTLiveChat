@@ -1,0 +1,45 @@
+{
+  "continuationContents": {
+    "liveChatContinuation": {
+      "continuations": [{"invalidationContinuationData": {"timeoutMs": 10000, "continuation": "next"}}]
+    }
+  },
+  "frameworkUpdates": {
+    "entityBatchUpdate": {
+      "mutations": [
+        {
+          "entityKey": "token-1",
+          "type": "ENTITY_MUTATION_TYPE_REPLACE",
+          "payload": {
+            "creatorGoalEntity": {
+              "creatorGoalState": "CREATOR_GOAL_STATE_ACTIVE",
+              "currentGoalCount": "2",
+              "totalGoalCount": "15",
+              "endTimestampMs": "1794928167288",
+              "goalDescription": {"content": "A special stream"},
+              "goalTargetText": {"content": "15 Super Chats"},
+              "goalId": "token-2",
+              "isXpGoal": false
+            }
+          }
+        },
+        {
+          "entityKey": "token-3",
+          "type": "ENTITY_MUTATION_TYPE_REPLACE",
+          "payload": {
+            "emojiFountainDataEntity": {
+              "reactionBuckets": [
+                {"totalReactions": 0, "duration": {"seconds": "1"}, "intensityScore": 1},
+                {"totalReactions": 7, "duration": {"seconds": "1"}, "intensityScore": 0.75, "reactionsData": [{"unicodeEmojiId": "❤", "reactionCount": 5}, {"unicodeEmojiId": "🎉", "reactionCount": 2}]},
+                {"totalReactions": 0, "duration": {"seconds": "1"}, "intensityScore": 1},
+                {"totalReactions": 0, "duration": {"seconds": "1"}, "intensityScore": 1},
+                {"totalReactions": 0, "duration": {"seconds": "1"}, "intensityScore": 1}
+              ],
+              "updateTimeUsec": "1794918962751136"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

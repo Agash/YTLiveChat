@@ -1,0 +1,168 @@
+{
+  "continuationContents": {
+    "liveChatContinuation": {
+      "continuations": [{"liveChatReplayContinuationData": {"continuation": "token-9"}}],
+      "actions": [
+        {
+          "replayChatItemAction": {
+            "actions": [
+              {
+                "addChatItemAction": {
+                  "item": {
+                    "liveChatViewerEngagementMessageRenderer": {
+                      "id": "token-10",
+                      "timestampUsec": "1794937567117053",
+                      "icon": {"iconType": "YOUTUBE_ROUND"},
+                      "message": {
+                        "runs": [
+                          {
+                            "text": "Live chat replay is on. Messages that appeared when the stream was live will show up here."
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "videoOffsetTimeMsec": "0"
+          }
+        },
+        {
+          "replayChatItemAction": {
+            "actions": [
+              {
+                "addChatItemAction": {
+                  "item": {
+                    "liveChatTextMessageRenderer": {
+                      "message": {"runs": [{"text": "message 1"}]},
+                      "authorName": {"simpleText": "@viewer3"},
+                      "authorPhoto": {
+                        "thumbnails": [
+                          {"url": "https://yt3.ggpht.com/image6", "width": 32},
+                          {"url": "https://yt3.ggpht.com/image6", "width": 64}
+                        ]
+                      },
+                      "id": "token-11",
+                      "timestampUsec": "1794735816725997",
+                      "authorBadges": [
+                        {
+                          "liveChatAuthorBadgeRenderer": {
+                            "customThumbnail": {
+                              "thumbnails": [
+                                {"url": "https://yt3.ggpht.com/image7", "width": 16},
+                                {"url": "https://yt3.ggpht.com/image7", "width": 32}
+                              ]
+                            },
+                            "tooltip": "Member (2 years)",
+                            "accessibility": {"accessibilityData": {"label": "Member (2 years)"}}
+                          }
+                        }
+                      ],
+                      "authorExternalChannelId": "UCchannel000000000000004"
+                    }
+                  }
+                }
+              }
+            ],
+            "videoOffsetTimeMsec": "5968286"
+          }
+        },
+        {
+          "replayChatItemAction": {
+            "actions": [
+              {
+                "addChatItemAction": {
+                  "item": {
+                    "liveChatTextMessageRenderer": {
+                      "message": {"runs": [{"text": "message 2"}]},
+                      "authorName": {"simpleText": "@viewer4"},
+                      "authorPhoto": {
+                        "thumbnails": [
+                          {"url": "https://yt3.ggpht.com/image8", "width": 32},
+                          {"url": "https://yt3.ggpht.com/image8", "width": 64}
+                        ]
+                      },
+                      "id": "token-12",
+                      "timestampUsec": "1794735817104576",
+                      "authorBadges": [
+                        {
+                          "liveChatAuthorBadgeRenderer": {
+                            "customThumbnail": {
+                              "thumbnails": [
+                                {"url": "https://yt3.ggpht.com/image9", "width": 16},
+                                {"url": "https://yt3.ggpht.com/image9", "width": 32}
+                              ]
+                            },
+                            "tooltip": "Member (3 years)",
+                            "accessibility": {"accessibilityData": {"label": "Member (3 years)"}}
+                          }
+                        }
+                      ],
+                      "authorExternalChannelId": "UCchannel000000000000005"
+                    }
+                  }
+                }
+              }
+            ],
+            "videoOffsetTimeMsec": "5968737"
+          }
+        },
+        {"replayChatItemAction": {"videoOffsetTimeMsec": "5981623"}},
+        {
+          "replayChatItemAction": {
+            "actions": [
+              {
+                "addChatItemAction": {
+                  "item": {
+                    "liveChatPaidStickerRenderer": {
+                      "id": "token-13",
+                      "timestampUsec": "1794731123175688",
+                      "authorPhoto": {
+                        "thumbnails": [
+                          {"url": "https://yt3.ggpht.com/image10", "width": 32},
+                          {"url": "https://yt3.ggpht.com/image10", "width": 64}
+                        ]
+                      },
+                      "authorName": {"simpleText": "@viewer5"},
+                      "authorExternalChannelId": "UCchannel000000000000006",
+                      "sticker": {
+                        "thumbnails": [
+                          {"url": "https://yt3.ggpht.com/image11", "width": 88},
+                          {"url": "https://yt3.ggpht.com/image11", "width": 176}
+                        ],
+                        "accessibility": {
+                          "accessibilityData": {
+                            "label": "Hippo character's head pops out of water, surounded by his hippo squad"
+                          }
+                        }
+                      },
+                      "authorBadges": [
+                        {
+                          "liveChatAuthorBadgeRenderer": {
+                            "customThumbnail": {
+                              "thumbnails": [
+                                {"url": "https://yt3.ggpht.com/image5", "width": 16},
+                                {"url": "https://yt3.ggpht.com/image5", "width": 32}
+                              ]
+                            },
+                            "tooltip": "Member (4 years)",
+                            "accessibility": {"accessibilityData": {"label": "Member (4 years)"}}
+                          }
+                        }
+                      ],
+                      "purchaseAmountText": {"simpleText": "$5.00"},
+                      "backgroundColor": 4280150454,
+                      "authorNameTextColor": 2315255808
+                    }
+                  }
+                }
+              }
+            ],
+            "videoOffsetTimeMsec": "1274665"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,58 @@
 # Changelog
 
+## 5.0.0-dev2
+
+The library is rebuilt around typed models of what YouTube sends. The names changed; what the events tell is the same
+or more.
+
+### What to change
+
+| Before | Now |
+|---|---|
+| `using YTLiveChat.Contracts...`, `YTLiveChat.Services` | `using YTLiveChat;` and `using YTLiveChat.Events;` |
+| `IYTLiveChat`, `YTLiveChat`, `YTHttpClient` | `IYTLiveChatClient`, `YTLiveChatClient` (creates its own connections, or takes an `HttpClient`) |
+| `Start(handle, channelId, liveId, overwrite)` | `Start(LiveChatSource)`: `FromHandle`, `FromChannelId`, `FromVideoId`, or `Parse` for any of them and for links. A chat that is being read is stopped first |
+| `Stop()` | The same, or `StopAsync()`, which waits for the last events |
+| `AddYTLiveChat(configuration)` | `AddYTLiveChatClient(options => ...)`; it returns an `IHttpClientBuilder` |
+| `RequestFrequency`, `IdleRequestFrequency`, `LiveCheckFrequency` (milliseconds) | `RequestInterval`, `IdleRequestInterval`, `LiveCheckInterval` (`TimeSpan`) |
+| `EnableContinuousLivestreamMonitor` | `FollowChannel` |
+| `RequireActiveBroadcastForAutoDetectedStream` | `OnlyBroadcastingStreams` |
+| `IgnoredAutoDetectedLiveIds` | `IgnoredVideoIds` |
+| `DebugLogReceivedJsonItems`, `DebugLogFilePath` | `RawActionLogPath`: one JSON object per line |
+| `LiveId` | `VideoId` |
+| `ChatStoppedEventArgs.Reason` (text) | `Reason` (`ChatStopReason`) and `Error` |
+| `ErrorOccurredEventArgs.GetException()` | `Error` |
+| Comparing the texts of exceptions | `LiveChatException.Failure` (`LiveChatFailure`) |
+| `CrossChannelRedirectBannerItem` with `RedirectType` | `RedirectBannerItem` and `RaidBannerItem` |
+| Banner fields copied from a pinned message | `PinnedMessageBannerItem.Item`, the whole `ChatItem` |
+| `MessagePart[]` | `IReadOnlyList<MessagePart>`; `ToPlainText()` joins one |
+
+### Added
+- `GetStreamDetailsAsync`: a stream's title, state, viewers, views, likes, start and end, category and tags, and why its
+  chat could not be read.
+- `GetStreamMetadataAsync`: viewers, likes, title and date of a video in one small request.
+- `ChannelInfo.HasMemberships`.
+- `TextPart.Url`: where a link in a message leads. YouTube shortens long addresses in the text.
+- `CallForQuestionsBannerItem`.
+- `ReactionBucket.Reactions`: how often each emoji was sent.
+- `ChatStopped` and `LivestreamEnded` are also raised when the caller stops, and say why.
+
+### Fixed
+- Starting a client again while the first chat still ended cleared the state of the second.
+- `ReactionsReceived` reads stretches of time that have reactions. YouTube sends their intensity as a fraction.
+- One action the library cannot read no longer costs the rest of the answer.
+- A waiting room does not count as live on addresses YouTube shows its sign-in check.
+- A milestone without a message no longer repeats the level as its message.
+- The level of a membership is read in every language, and keeps an exclamation mark of its own.
+- "5 2434" in a text is not read as 52434.
+- Channel pages in the form of December 2026, which puts subscribers and videos into one text.
+- Pages that carry their data in an element of its own (`yt-initial-data`), which YouTube serves now and then since
+  December 2026. Earlier versions find no stream on them.
+- On .NET Standard, requests are cancelled when the caller cancels.
+
+### Removed
+- .NET 8 and .NET Standard 2.0. .NET Standard 2.1 stays for Unity.
+
 ## 5.0.0-dev1
 
 ### Breaking

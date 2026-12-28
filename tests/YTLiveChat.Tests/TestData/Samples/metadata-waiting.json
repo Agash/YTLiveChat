@@ -1,0 +1,34 @@
+{
+  "continuation": {"timedContinuationData": {"timeoutMs": 30000, "continuation": "token-1"}},
+  "actions": [
+    {
+      "updateViewershipAction": {
+        "viewCount": {
+          "videoViewCountRenderer": {
+            "viewCount": {"simpleText": "1 waiting"},
+            "isLive": true,
+            "originalViewCount": "1"
+          }
+        }
+      }
+    },
+    {"updateDateTextAction": {"dateText": {"simpleText": "Scheduled for Aug 31, 2027"}}},
+    {"updateTitleAction": {"title": {"runs": [{"text": "A stream"}]}}},
+    {
+      "updateDescriptionAction": {
+        "description": {"runs": [{"text": "What the stream is about, with "}, {"text": "‪@channel‬"}]}
+      }
+    }
+  ],
+  "frameworkUpdates": {
+    "entityBatchUpdate": {
+      "mutations": [
+        {
+          "entityKey": "token-2",
+          "type": "ENTITY_MUTATION_TYPE_REPLACE",
+          "payload": {"likeCountEntity": {"likeCountIfIndifferentNumber": "6235"}}
+        }
+      ]
+    }
+  }
+}

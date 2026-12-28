@@ -1,249 +1,163 @@
 # YTLiveChat
 
-Unofficial .NET library for reading YouTube live chat via InnerTube (the same web-facing surface YouTube uses), without Data API quotas or OAuth setup.
+[![NuGet](https://img.shields.io/nuget/v/Agash.YTLiveChat.svg)](https://www.nuget.org/packages/Agash.YTLiveChat/)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Agash.YTLiveChat.svg)](https://www.nuget.org/packages/Agash.YTLiveChat/)
+[![Build](https://github.com/Agash/YTLiveChat/actions/workflows/publish.yml/badge.svg)](https://github.com/Agash/YTLiveChat/actions/workflows/publish.yml)
+[![License](https://img.shields.io/github/license/Agash/YTLiveChat.svg)](LICENSE.txt)
 
-[![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/Agash/YTLiveChat/publish.yml?style=flat-square&logo=github&logoColor=white)](https://github.com/Agash/YTLiveChat/actions)
-[![NuGet Version](https://img.shields.io/nuget/v/Agash.YTLiveChat.DependencyInjection.svg?style=flat-square&logo=nuget&logoColor=white)](https://www.nuget.org/packages/Agash.YTLiveChat.DependencyInjection/)
-[![NuGet Version](https://img.shields.io/nuget/v/Agash.YTLiveChat.svg?style=flat-square&logo=nuget&logoColor=white)](https://www.nuget.org/packages/Agash.YTLiveChat/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
-
-## Targets
-
-- `net11.0`
-- `net10.0`
-- `netstandard2.1`
-- `netstandard2.0`
-
-## Install
-
-Core package:
+Reads the live chat of YouTube streams in .NET without a sign-in, an API key or a quota: messages, Super Chats,
+memberships, gifts, polls, banners and moderation, the chat replay of past streams, and what a stream and its channel
+are. It uses the requests of YouTube's own web page. It works with Native AOT and trimming, and runs on .NET 10,
+.NET 11 and .NET Standard 2.1 (Unity).
 
 ```bash
-dotnet add package Agash.YTLiveChat
+dotnet add package Agash.YTLiveChat --prerelease
 ```
 
-With DI helpers:
+## Read a chat
 
-```bash
-dotnet add package Agash.YTLiveChat.DependencyInjection
-```
-
-Development builds are published as prereleases (`5.0.0-dev1` and later); add `--prerelease` to get them.
-
-## What You Get
-
-Every message is read by default, from YouTube's "Live chat" view. Set `YTLiveChatOptions.ChatView` to
-`ChatView.TopChat` for the filtered view, which hides messages YouTube considers potential spam.
-
-**Chat messages**
-- Chat messages (`ChatReceived`) — text, emoji, images
-- Super Chats / Super Stickers with parsed amount + currency
-- Membership events — new join, milestone, gift purchase, gift redemption, tier upgrade (`MembershipDetails.EventType`)
-- Ticker support (`addLiveChatTickerItemAction`) — paid messages, membership items, gift purchase announcements; ticker items include author channel ID, author thumbnail, and `Author.ChannelHandle` (the `@handle`) when available
-- Viewer leaderboard rank extraction via `ChatItem.ViewerLeaderboardRank` (YouTube points crown tags like `#1`)
-- Jewels gifts (`GiftReceived`): gift name and key, the sender's channel id, how long the gift is pinned and whether it plays over chat; each further tap on Combo arrives as `GiftComboUpdated` with the combo's new total
-- Super Chat reply counts (`ReplyCountReceived`), matched to the Super Chat by `Superchat.ReplyCountEntityKey`
-
-**Stream state**
-- `LivestreamStarted` and `LivestreamEnded` (see [Going live and ending](#going-live-and-ending))
-- `StreamMetadataUpdated`: viewers (or people waiting), total views once ended, likes, title, description and date
-  line, read at YouTube's own pace while the event has a subscriber
-- `ChatModeChanged`: subscribers-only, live commentary, or open again
-- `CreatorGoalReceived`: a creator goal's start, every contribution and its end (`GoalId`, `State`, `CurrentCount`,
-  `TargetCount`, `EndsAt`)
-- `ReactionsReceived`: the reactions viewers send over the player, summed per stretch of time
-- `EntityMutationReceived`: every entity update of a chat response, raw, for state the library does not type yet
-
-**Moderation & lifecycle**
-- Message deleted (`ChatItemDeleted`) — single item removed
-- Author banned/cleared (`ChatItemsDeletedByAuthor`) — all messages from a channel removed
-- Message replaced (`ChatItemReplaced`) — slow-mode or placeholder resolution
-
-**Polls**
-- `PollUpdated` — fires when a new poll opens (`Poll.IsNew == true`) and on every vote-count update (`IsNew == false`); carries `Question` (`MessagePart[]?`), structured `Choices` (each with `Text: MessagePart[]` and `VoteRatio`), `CreatorHandle`, and `TotalVotes`
-- `PollClosed` — fires when the poll panel is dismissed; use `PollId` to correlate with the preceding `PollUpdated` events, and `FinalPoll` for the poll's last state
-- After `PollClosed`, `EngagementMessageReceived` fires with `MessageType == PollResult` carrying the final summary in `Message` (`MessagePart[]`, not required for poll lifecycle tracking)
-
-**Banners**
-- `BannerAdded` — fires with a `BannerItem` subclass; pattern-match to distinguish:
-  - `PinnedMessageBannerItem` — pinned chat message; carries `Author`, `Message` (`MessagePart[]`), `PinnedBy`, `Timestamp`, and role flags (`IsOwner`, `IsModerator`, `IsVerified`)
-  - `CrossChannelRedirectBannerItem` — cross-channel banner; check `RedirectType` (`Redirect` = owner redirecting viewers to another stream, `Raid` = another channel's viewers joining here); carries `RedirectChannelHandle` (the `@handle`), `RedirectVideoId` (non-null only for `Redirect`), and `BannerMessage` (`MessagePart[]`)
-  - `ChatSummaryBannerItem` — AI-generated chat summary (experimental YouTube feature); carries `Summary` (`MessagePart[]`) with bold title, deemphasized disclaimer, and body text runs, plus `SummaryId`
-- `BannerRemoved` — banner dismissed; `TargetActionId` matches the preceding `BannerAdded`'s `ActionId`
-
-**System / engagement messages**
-- `EngagementMessageReceived` — YouTube-generated notices in the chat feed; `Message` is `MessagePart[]`:
-  - `CommunityGuidelines` — welcome/guidelines reminder at stream start
-  - `SubscribersOnly` — subscribers-only mode notice
-  - `PollResult` — formatted poll result summary (see Polls above)
-
-**Channels and past streams** (no sign-in)
-- `GetChannelInfoAsync`: a channel's id, handle, name, description, avatar, banner, subscriber and video counts,
-  badges and link
-- `GetStreamsAsync`: the live, upcoming and recent streams from a channel's streams tab
-- `StreamChatReplayAsync`: a past stream's chat replay from the start or from a point in the video, each item with
-  its place in the video and the time it was sent
-
-**Raw access**
-- `RawActionReceived` — every InnerTube action including unsupported ones
-- Async streaming APIs (`StreamChatItemsAsync`, `StreamRawActionsAsync`)
-
-## Important Caveats
-
-- This is an unofficial parser over YouTube’s internal schema. Payloads can change at any time.
-- This library reads chat only (no sending messages).
-- Respect request frequency to avoid rate limits or temporary blocks.
-
-## Monitoring a channel
-
-With `EnableContinuousLivestreamMonitor`, a client started with a handle or channel id keeps watching the channel and
-moves on to the next stream when one ends.
-
-- `RequireActiveBroadcastForAutoDetectedStream` takes only streams that are broadcasting, so scheduled streams and
-  free-chat rooms are skipped.
-- `IgnoredAutoDetectedLiveIds` lists streams that are never picked.
-- A session that follows a scheduled stream or a free-chat room moves to another stream of the channel once that one
-  is live.
-- `WaitingForLivestream` fires once when the channel was read and has no stream to follow yet.
-- `LivestreamInaccessible` reports a stream whose chat cannot be read (members only, sign-in required, chat disabled);
-  the monitor then goes on looking.
-
-Channel and watch pages are requested without cookies, so long sessions do not run into the consent page.
-
-## Going live and ending
-
-`LivestreamStarted` fires once per stream when it is broadcasting: at once for a stream that is already live,
-and for a scheduled stream, whose waiting-room chat opens early, when its watch page first reports it live
-(checked every `LiveCheckFrequency` milliseconds, 10 seconds by default). `LivestreamEnded` follows when the
-chat of a started stream stops; a waiting room that closes without going live raises neither.
-
-## Quick Start (DI)
+A source is a channel's handle or id, a video's id, or a link to any of them.
 
 ```csharp
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using YTLiveChat.Contracts;
-using YTLiveChat.Contracts.Services;
-using YTLiveChat.DependencyInjection;
+using YTLiveChat;
 
-HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
-builder.Services.AddYTLiveChat(builder.Configuration);
+await using YTLiveChatClient client = new();
 
-builder.Services.Configure<YTLiveChatOptions>(options =>
+await foreach (ChatItem item in client.StreamChatItemsAsync(LiveChatSource.Parse("@LofiGirl"), cancellationToken))
 {
-    options.RequestFrequency = 1000;
-    options.DebugLogReceivedJsonItems = true;
-    options.DebugLogFilePath = "logs/ytlivechat_debug.json";
-});
-
-builder.Services.AddHostedService<ChatWorker>();
-await builder.Build().RunAsync();
-```
-
-Worker example:
-
-```csharp
-using YTLiveChat.Contracts.Models;
-using YTLiveChat.Contracts.Services;
-
-public sealed class ChatWorker(IYTLiveChat chat) : IHostedService
-{
-    public Task StartAsync(CancellationToken ct)
-    {
-        chat.InitialPageLoaded += (_, e) => Console.WriteLine($"Loaded: {e.LiveId}");
-        chat.ChatReceived += (_, e) => HandleChat(e.ChatItem);
-        chat.RawActionReceived += (_, e) =>
-        {
-            if (e.ParsedChatItem is null)
-            {
-                // Unsupported action still available here
-                Console.WriteLine("RAW action received.");
-            }
-        };
-        chat.ChatStopped += (_, e) => Console.WriteLine($"Stopped: {e.Reason}");
-        chat.ErrorOccurred += (_, e) => Console.WriteLine($"Error: {e.GetException().Message}");
-
-        chat.Start(handle: "@channelHandle");
-        return Task.CompletedTask;
-    }
-
-    public Task StopAsync(CancellationToken ct)
-    {
-        chat.Stop();
-        return Task.CompletedTask;
-    }
-
-    private static void HandleChat(ChatItem item)
-    {
-        // inspect item.Superchat, item.MembershipDetails, item.ViewerLeaderboardRank, item.IsTicker
-        // for ticker events: item.Author.ChannelId, item.Author.Thumbnail, item.Author.ChannelHandle
-    }
+    Console.WriteLine($"{item.Author.Name}: {item.Message.ToPlainText()}");
 }
 ```
 
-## Async Streaming APIs
+The loop ends with the stream. When the chat cannot be opened or keeps failing, it throws a `LiveChatException`, whose
+`Failure` says why: no stream, a stream that is over or for members, a chat that is turned off, and so on.
+
+For everything else a chat has, subscribe to events and start the client:
 
 ```csharp
-await foreach (ChatItem item in chat.StreamChatItemsAsync(handle: "@channel", cancellationToken: ct))
-{
-    Console.WriteLine($"{item.Author.Name}: {string.Join("", item.Message.Select(ToText))}");
-}
+client.ChatReceived += (_, e) => Show(e.ChatItem);
+client.GiftReceived += (_, e) => Show(e.Gift);
+client.PollUpdated += (_, e) => Show(e.Poll);
+client.ChatStopped += (_, e) => Console.WriteLine(e.Error?.Message ?? $"{e.Reason}");
 
-await foreach (RawActionReceivedEventArgs raw in chat.StreamRawActionsAsync(liveId: "videoId", cancellationToken: ct))
-{
-    if (raw.ParsedChatItem is null)
-    {
-        Console.WriteLine(raw.RawAction.ToString());
-    }
-}
+client.Start(LiveChatSource.FromHandle("@LofiGirl"));
+```
 
-static string ToText(MessagePart part) => part switch
+A client reads one chat. Starting another stops the first; `StopAsync` waits until its last events are out.
+
+## What a message has
+
+`ChatItem.Message` is a list of `TextPart` and `EmojiPart`; `ToPlainText` joins them. A text part has its formatting,
+and the address a link leads to. An emoji of a channel has its image.
+
+- `Superchat`: the amount as written, its value and ISO 4217 currency, the colors, and the sticker of a Super Sticker
+- `MembershipDetails`: a new member, an upgrade, a milestone, memberships given and received, with level, months,
+  count and giver
+- `Author`: name, channel id, picture, badge, and whether it is the owner, a moderator, a member or verified
+- `ViewerLeaderboardRank`: the place in the channel's ranking
+- `IsTicker`: the entry is from the ticker above the chat, which repeats messages that are in the chat too
+
+## Events
+
+| Event | When |
+|---|---|
+| `ChatReceived` | A message, Super Chat, Super Sticker or membership |
+| `ChatItemDeleted`, `ChatItemsDeletedByAuthor`, `ChatItemReplaced` | Moderation |
+| `GiftReceived`, `GiftComboUpdated` | A gift paid with Jewels, and each further time it is sent |
+| `PollUpdated`, `PollClosed` | A poll opens, gets votes and closes |
+| `BannerAdded`, `BannerRemoved` | A pinned message, a raid, a redirect, a chat summary or a call for questions |
+| `EngagementMessageReceived`, `ChatModeChanged` | YouTube's notices, and who may write |
+| `CreatorGoalReceived`, `ReactionsReceived`, `ReplyCountReceived` | Goals, reactions, replies to a Super Chat |
+| `StreamMetadataUpdated` | Viewers, likes, title, description and date; read only while the event has a subscriber |
+| `LivestreamStarted`, `LivestreamEnded` | The stream goes live and ends |
+| `WaitingForLivestream`, `LivestreamInaccessible` | A followed channel has no stream, or one that cannot be read |
+| `InitialPageLoaded`, `ChatStopped` | The chat was opened, and is no longer read |
+| `ErrorOccurred`, `ChatRecovered` | A request failed and will be repeated, and the chat is read again |
+| `RawActionReceived`, `EntityMutationReceived` | Everything as YouTube sent it, for what has no type yet |
+
+A gift names its key (`gold_coin`), which is the same in every language. YouTube tells its price in Jewels only for a
+gift that was sent several times.
+
+## Follow a channel
+
+```csharp
+YTLiveChatOptions options = new()
 {
-    TextPart t => t.Text,
-    EmojiPart e => e.EmojiText ?? e.Alt ?? "",
-    _ => ""
+    FollowChannel = true,           // wait for the next stream when one ends
+    OnlyBroadcastingStreams = true, // pass over waiting rooms and permanent free chat rooms
+    IgnoredVideoIds = ["abcdefghijk"],
 };
+await using YTLiveChatClient client = new(options);
 ```
 
-`TextPart` carries `Bold`, `Italics`, and `IsDeemphasized` flags so consumers can render formatting without re-parsing. All structured message fields across the library (`ChatItem.Message`, `EngagementItem.Message`, `PollChoice.Text`, `PollItem.Question`, banner `Summary`/`BannerMessage`/`Message`) are `MessagePart[]` — concatenate `TextPart.Text` values for plain text, or pattern-match on the flags for rich rendering.
+Without `OnlyBroadcastingStreams` the client also opens the waiting room of a scheduled stream. `LivestreamStarted`
+follows once the stream is live. When another stream of the channel goes live meanwhile, the client moves there.
 
-## Raw JSON Capture for Schema Analysis
-
-Enable:
+## Streams and channels
 
 ```csharp
-options.DebugLogReceivedJsonItems = true;
-options.DebugLogFilePath = "logs/ytlivechat_debug.json";
+// Title, state, viewers, views, likes, start and end, category, tags; and why a chat could not be read
+StreamDetails? details = await client.GetStreamDetailsAsync(LiveChatSource.FromHandle("@LofiGirl"));
+
+// Viewers, likes, title and date of a video in one small request
+StreamMetadataItem metadata = await client.GetStreamMetadataAsync("4t4AQ15yj1M");
+
+// What is live, scheduled and past
+IReadOnlyList<StreamInfo> streams = await client.GetStreamsAsync(LiveChatSource.FromHandle("@LofiGirl"));
+
+// Name, description, pictures, subscribers, videos, and whether it has memberships
+ChannelInfo? channel = await client.GetChannelInfoAsync(LiveChatSource.FromHandle("@LofiGirl"));
 ```
 
-The file is written as a valid JSON array, so it is directly parseable by tools/scripts.
+Numbers are as exact as YouTube shows them to everyone: likes and viewers of a stream are exact, subscribers are
+rounded. The levels of a channel's membership are shown only to people who are signed in.
 
-## Example App
+## Chat replays
 
-`YTLiveChat.Example` includes:
+```csharp
+await foreach (ReplayChatItem item in client.StreamChatReplayAsync("9vqIZADqR7Y", from: TimeSpan.FromHours(1)))
+{
+    Console.WriteLine($"{item.VideoOffset}: {item.ChatItem?.Message.ToPlainText()}");
+}
+```
 
-- UTF-8 console setup for multilingual output
-- colorized one-line TUI rendering
-- rank/ticker/membership/superchat tagging
-- unsupported raw action hints
-- optional raw JSON capture prompt
-- optional continuous monitor mode prompt
+## Dependency injection
 
-## Contributing
+```bash
+dotnet add package Agash.YTLiveChat.DependencyInjection --prerelease
+```
 
-Bug reports and raw payload samples are highly valuable.  
-If you add parser support for new payloads, include:
+```csharp
+services.AddYTLiveChatClient(options => options.FollowChannel = true);
+```
 
-- response model updates in `YTLiveChat/Models/Response/LiveChatResponse.cs`
-- parser updates in `YTLiveChat/Helpers/Parser.cs`
-- tests + fixtures in `YTLiveChat.Tests`
+Each `IYTLiveChatClient` resolved is a client of its own. `AddYTLiveChatClient` returns the `IHttpClientBuilder`, for a
+proxy or a handler of your own.
 
-## Acknowledgements
+## Requests
 
-- [**WolfwithSword**](https://github.com/WolfwithSword): testing and feedback
-- [**neris**](https://github.com/neris): found that a watch page served as a sign-in check had no live ID and
-  traced it to its video endpoint ([#87](https://github.com/Agash/YTLiveChat/pull/87))
+A busy chat is read once a second, a quiet one less and less often, down to every five seconds (`RequestInterval`,
+`IdleRequestInterval`). Failed requests are repeated with growing waits, and `RateLimitedException` tells when YouTube
+limits the address. YouTube shows less to the addresses of data centers: chats work there, while likes and views can be
+missing.
+
+This is not an official API, and YouTube changes it without notice. When something is missing, please
+[open an issue](https://github.com/Agash/YTLiveChat/issues); the raw action from `RawActionLogPath` helps most.
+
+## Try it
+
+```bash
+dotnet run --project samples/YTLiveChat.Sample -- @LofiGirl
+```
+
+`dotnet run --project tools/YTLiveChat.Tools -- check` checks the whole library against YouTube as it is now.
+
+## Thanks
+
+- [WolfwithSword](https://github.com/WolfwithSword) for testing and feedback
+- [neris](https://github.com/neris) for finding the video's id on pages served as a sign-in check
+  ([#87](https://github.com/Agash/YTLiveChat/pull/87))
 
 ## License
 
-MIT. See `LICENSE.txt`.
+[MIT](LICENSE.txt)

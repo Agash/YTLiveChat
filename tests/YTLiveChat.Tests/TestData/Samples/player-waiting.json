@@ -1,0 +1,5 @@
+{
+  "playabilityStatus": {"status": "LIVE_STREAM_OFFLINE"},
+  "videoDetails": {"videoId": "video-00001", "isUpcoming": true},
+  "microformat": {"playerMicroformatRenderer": {"liveBroadcastDetails": {"isLiveNow": false}}}
+}

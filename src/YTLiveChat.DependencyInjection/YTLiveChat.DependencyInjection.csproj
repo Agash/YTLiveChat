@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net11.0;net10.0;netstandard2.1</TargetFrameworks>
+    <IsAotCompatible Condition="'$(TargetFramework)' != 'netstandard2.1'">true</IsAotCompatible>
+    <IsPackable>true</IsPackable>
+    <PackageId>Agash.YTLiveChat.DependencyInjection</PackageId>
+    <Title>YTLiveChat.DependencyInjection</Title>
+    <Description>Registers the client of Agash.YTLiveChat in Microsoft.Extensions.DependencyInjection.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+    <PackageReference Include="MinVer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../YTLiveChat/YTLiveChat.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <Using Include="YTLiveChat.Compatibility" />
+  </ItemGroup>
+</Project>

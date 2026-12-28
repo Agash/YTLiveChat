@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for taking the time to file this. Please do not report security
-        vulnerabilities here — use a [private advisory](../../security/advisories/new) instead.
+        vulnerabilities here; use a [private advisory](../../security/advisories/new) instead.
   - type: textarea
     id: what-happened
     attributes:
@@ -26,14 +26,14 @@ body:
     id: version
     attributes:
       label: Package version
-      placeholder: e.g. 0.1.2
+      placeholder: e.g. 5.0.0
     validations:
       required: true
   - type: dropdown
     id: tfm
     attributes:
       label: Target framework
-      options: ["net11.0", "net10.0", "netstandard2.1", "netstandard2.0", "other"]
+      options: ["net11.0", "net10.0", "netstandard2.1", "other"]
     validations:
       required: true
   - type: input
