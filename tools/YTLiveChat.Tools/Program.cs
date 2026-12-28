@@ -7,7 +7,7 @@ Command[] commands =
 [
     new(
         "check",
-        "[--list FILE] [--minutes 5] [--chats 12]  checks the library against YouTube as it is now",
+        "[--only TEXT] [--list FILE] [--minutes 5] [--chats 12]  checks the library against YouTube as it is now",
         CheckCommand.RunAsync
     ),
     new(

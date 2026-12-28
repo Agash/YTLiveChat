@@ -6,7 +6,7 @@ namespace YTLiveChat.Tools.Checks;
 /// Checks the whole library against YouTube as it is now. First come the parts, one after another; then many chats are
 /// read at once for some minutes and every kind of event is counted. The streams are looked for on the channels of a
 /// list, as almost none lasts. The tables are Markdown, and the exit code is the number of failures. A kind that nobody
-/// happened to send is reported and is no failure.
+/// happened to send is reported and is no failure. <c>--only</c> runs the parts with a text in their name and nothing else.
 /// </summary>
 internal static class CheckCommand
 {
@@ -23,6 +23,12 @@ internal static class CheckCommand
             .. new ChatChecks(channels).All,
             .. new ReplayChecks(client).All,
         ];
+        string? only = arguments.Option("only");
+        if (only is not null)
+        {
+            checks = checks.Where(c => c.Name.Contains(only, StringComparison.OrdinalIgnoreCase));
+        }
+
         int failed = 0;
         Console.WriteLine("| Check | Result | Seconds | Seen |\n|---|---|---|---|");
         foreach (Check check in checks)
@@ -38,9 +44,11 @@ internal static class CheckCommand
             failed += await RunAsync(check, cancellationToken).ConfigureAwait(false) ? 0 : 1;
         }
 
-        return failed
-            + await HarvestAsync(arguments, client, channels, cancellationToken)
-                .ConfigureAwait(false);
+        return only is not null
+            ? failed
+            : failed
+                + await HarvestAsync(arguments, client, channels, cancellationToken)
+                    .ConfigureAwait(false);
     }
 
     // A small page; the limit counts for all of them.
