@@ -98,7 +98,6 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
     /// <inheritdoc />
     public event EventHandler<WaitingForLivestreamEventArgs>? WaitingForLivestream;
 
-    private static readonly Random s_random = new();
     private readonly YTLiveChatOptions _options;
     private readonly YTHttpClient _ytHttpClient;
     private readonly ILogger<YTLiveChat> _logger;
@@ -131,8 +130,6 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         _options.RequireActiveBroadcastForAutoDetectedStream;
 
     private const int MaxRetryAttempts = 5;
-    private const double BaseRetryDelaySeconds = 1.0;
-    private const double MaxRetryDelaySeconds = 30.0;
 
     private static readonly SemaphoreSlim s_debugLogLock = new(1, 1);
     private readonly bool _isDebugLoggingEnabled;
@@ -336,6 +333,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
             _terminateCurrentSession = false;
             _lastInaccessibleLiveId = null;
             bool waiting = false;
+            int failedProbes = 0;
             _temporaryInaccessibleAutoDetectedLiveIds.Clear();
 
             while (!cancellationToken.IsCancellationRequested)
@@ -349,12 +347,42 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                     );
                 }
 
-                _fetchOptionsInternal = await TryGetFetchOptionsForSessionAsync(
-                    handle,
-                    channelId,
-                    liveId,
-                    cancellationToken
-                );
+                try
+                {
+                    _fetchOptionsInternal = await TryGetFetchOptionsForSessionAsync(
+                        handle,
+                        channelId,
+                        liveId,
+                        cancellationToken
+                    );
+                    failedProbes = 0;
+                }
+                catch (Exception ex)
+                    when (_continuousMonitorEnabledForSession
+                        && !cancellationToken.IsCancellationRequested
+                        && RequestBackoff.IsRequestFailure(ex)
+                    )
+                {
+                    // Watching a channel goes on for days: a lost connection or a limited address only delays it.
+                    failedProbes++;
+                    TimeSpan delay = RequestBackoff.DelayFor(
+                        failedProbes,
+                        ex,
+                        _timeProvider.GetUtcNow()
+                    );
+                    TimeSpan probeInterval = TimeSpan.FromMilliseconds(LiveCheckFrequencySetting);
+                    delay = delay > probeInterval ? delay : probeInterval;
+                    _logger.LogWarning(
+                        ex,
+                        "Monitor probe {Attempt} failed. Next check in {Delay}.",
+                        failedProbes,
+                        delay
+                    );
+                    OnErrorOccurred(new ErrorOccurredEventArgs(ex));
+                    await DelayAsync(delay, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
                 if (_fetchOptionsInternal == null)
                 {
                     // Continuous mode: no active live yet, keep checking.
@@ -753,7 +781,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                 try
                 {
                     // --- Fetch and Process ---
-                    (LiveChatResponse? response, string? rawJson) =
+                    (LiveChatResponse response, string rawJson) =
                         await _ytHttpClient.GetLiveChatAsync(
                             _fetchOptionsInternal,
                             cancellationToken
@@ -762,86 +790,58 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                     // Log raw JSON if enabled
                     if (
                         _isDebugLoggingEnabled
-                        && response?.ContinuationContents?.LiveChatContinuation?.Actions != null
+                        && response.ContinuationContents?.LiveChatContinuation?.Actions != null
                     )
                     {
                         await LogRawJsonActionsAsync(rawJson, cancellationToken);
                     }
 
-                    // Process response
-                    if (response != null)
+                    string? continuation = TrySwitchToAllMessages(response)
+                        ?? ProcessResponseAndEmitEvents(response, rawJson);
+
+                    if (!string.IsNullOrEmpty(continuation))
                     {
-                        string? continuation = TrySwitchToAllMessages(response)
-                            ?? ProcessResponseAndEmitEvents(response, rawJson);
-
-                        if (!string.IsNullOrEmpty(continuation))
+                        _fetchOptionsInternal = _fetchOptionsInternal with
                         {
-                            _fetchOptionsInternal = _fetchOptionsInternal with
-                            {
-                                Continuation = continuation!,
-                            };
-                            if (currentRetryAttempt > 0)
-                            {
-                                currentRetryAttempt = 0;
-                                OnChatRecovered(new() { LiveId = _fetchOptionsInternal.LiveId });
-                            }
-
-                            waitAfterPoll = NextPollWait(
-                                waitAfterPoll,
-                                pollInterval,
-                                _options.IdleRequestFrequency,
-                                response
-                            );
-                            if (
-                                await IsAnotherStreamLiveAsync(cancellationToken)
-                                    .ConfigureAwait(false)
-                            )
-                            {
-                                EndActiveLivestream("Another stream went live");
-                                break;
-                            }
+                            Continuation = continuation!,
+                        };
+                        if (currentRetryAttempt > 0)
+                        {
+                            currentRetryAttempt = 0;
+                            OnChatRecovered(new() { LiveId = _fetchOptionsInternal.LiveId });
                         }
-                        else
-                        {
-                            _logger.LogInformation(
-                                "No continuation token received. Assuming stream ended or chat disabled."
-                            );
-                            EndActiveLivestream("Stream ended or continuation lost");
-                            if (!_continuousMonitorEnabledForSession)
-                            {
-                                OnChatStopped(
-                                    new() { Reason = "Stream ended or continuation lost" }
-                                );
-                            }
 
-                            break; // Exit loop normally
+                        waitAfterPoll = NextPollWait(
+                            waitAfterPoll,
+                            pollInterval,
+                            _options.IdleRequestFrequency,
+                            response
+                        );
+                        if (await IsAnotherStreamLiveAsync(cancellationToken).ConfigureAwait(false))
+                        {
+                            EndActiveLivestream("Another stream went live");
+                            break;
                         }
                     }
                     else
                     {
-                        // GetLiveChatAsync returning null indicates a handled HTTP or JSON error occurred.
-                        // Treat this as potentially retryable.
-                        throw new Exception(
-                            "GetLiveChatAsync returned null response object, indicating a fetch/parse error."
+                        _logger.LogInformation(
+                            "No continuation token received. Assuming stream ended or chat disabled."
                         );
+                        EndActiveLivestream("Stream ended or continuation lost");
+                        if (!_continuousMonitorEnabledForSession)
+                        {
+                            OnChatStopped(new() { Reason = "Stream ended or continuation lost" });
+                        }
+
+                        break; // Exit loop normally
                     }
 
                     await DelayAsync(waitAfterPoll, cancellationToken);
                 }
-                catch (HttpRequestException httpEx) when (IsForbidden(httpEx))
+                // A request that timed out is an OperationCanceledException too; it is retried like any other failure.
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
                 {
-                    // --- Handle Forbidden (403) ---
-                    _logger.LogError(
-                        httpEx,
-                        "Received Forbidden (403). Stream might be region locked, require login, or API access changed. Stopping."
-                    );
-                    OnErrorOccurred(new ErrorOccurredEventArgs(httpEx));
-                    EndActiveLivestreamAndStopChat("Received Forbidden (403)", httpEx);
-                    break; // Stop polling loop
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    // --- Handle Other Errors (Retry Logic) ---
                     OnErrorOccurred(new ErrorOccurredEventArgs(ex));
                     currentRetryAttempt++;
                     if (currentRetryAttempt > MaxRetryAttempts)
@@ -858,13 +858,11 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                         break; // Stop polling loop
                     }
 
-                    // Calculate delay with jitter
-                    double delaySeconds =
-                        BaseRetryDelaySeconds * Math.Pow(2, currentRetryAttempt - 1);
-                    delaySeconds = Math.Min(delaySeconds, MaxRetryDelaySeconds);
-                    delaySeconds *= 1.0 + ((s_random.NextDouble() * 0.4) - 0.2); // +-20% jitter
-                    TimeSpan delay = TimeSpan.FromSeconds(delaySeconds);
-
+                    TimeSpan delay = RequestBackoff.DelayFor(
+                        currentRetryAttempt,
+                        ex,
+                        _timeProvider.GetUtcNow()
+                    );
                     _logger.LogWarning(
                         ex,
                         "Error during poll cycle (Attempt {Attempt}/{MaxAttempts}). Retrying after delay {Delay}...",
@@ -924,14 +922,6 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         Task.Delay(delay, _timeProvider, cancellationToken);
 #else
         _timeProvider.Delay(delay, cancellationToken);
-#endif
-
-    private static bool IsForbidden(HttpRequestException exception) =>
-#if NET8_0_OR_GREATER
-        exception.StatusCode == System.Net.HttpStatusCode.Forbidden;
-#else
-        // No status code on HttpRequestException before .NET 5; EnsureSuccessStatusCode names it in the message.
-        exception.Message.Contains("403") || exception.Message.Contains("Forbidden");
 #endif
 
     /// <summary>
@@ -2155,7 +2145,7 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
                 );
                 return newOptions; // Return the newly fetched options
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 _logger.LogWarning("Initial options fetch cancelled.");
                 throw; // Re-throw cancellation

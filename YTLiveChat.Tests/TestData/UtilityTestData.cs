@@ -1,7 +1,14 @@
-﻿namespace YTLiveChat.Tests.TestData;
+using System.Text.Json;
+using YTLiveChat.Models.Response;
+
+namespace YTLiveChat.Tests.TestData;
 
 internal static class UtilityTestData
 {
+    public static LiveChatResponse ReadResponse(string json) =>
+        JsonSerializer.Deserialize<LiveChatResponse>(json)
+        ?? throw new JsonException("The response is null.");
+
     /// <summary>
     /// Wraps one or more full action JSON objects into a full LiveChatResponse structure.
     /// Each string in actionJsons should be one action object, for example:

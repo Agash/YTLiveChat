@@ -65,6 +65,6 @@ public class PollBackoffTests
     }
 
     private static LiveChatResponse Response(string json) =>
-        JsonSerializer.Deserialize<LiveChatResponse>(json)
+        UtilityTestData.ReadResponse(json)
         ?? throw new InvalidOperationException("Test response did not deserialize.");
 }

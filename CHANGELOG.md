@@ -16,7 +16,12 @@
   `ChatRecovered`, `WaitingForLivestream` and `EntityMutationReceived`; custom implementations of the interface
   must add them.
 
+- `YTHttpClient.GetLiveChatAsync` throws what went wrong (`HttpRequestException`, `JsonException`) instead of
+  returning null; `ErrorOccurred` carries that error.
+
 ### Added
+- `RateLimitedException` (an `HttpRequestException`): YouTube limits this address (429), with the time it names in
+  `RetryAfter`. The chat and the monitor wait 30 seconds and more before they ask again.
 - `GiftItem.GiftKey`: the Jewels gift's key from its image file (`gold_coin`, `heart`, `sparkles`), the same in
   every interface language; and `GiftItem.ComboCount` for a gift sent several times in a row.
 - `GiftComboUpdated` (`GiftComboUpdatedEventArgs`): each further tap on a Jewels gift's Combo button, with the
@@ -70,6 +75,9 @@
 - net9.0 is no longer a target.
 
 ### Fixed
+- Continuous monitoring keeps watching a channel after a lost connection, a timeout or a limited address; one such
+  failure ended it.
+- A chat request that times out is retried; it ended the chat.
 - `StreamChatItemsAsync` and `StreamRawActionsAsync` survive a failed poll. The first error ended the sequence, so the
   built-in retries never applied to it; now only the error that stops the chat is thrown.
 - The live ID is found on a watch page YouTube serves as a sign-in check (seen from datacenter IPs): when the

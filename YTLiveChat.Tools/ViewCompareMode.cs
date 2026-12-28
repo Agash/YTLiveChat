@@ -91,8 +91,8 @@ internal sealed class ContinuationRecordingClient(HttpClient http, ChatView view
     private int _requests;
 
     public override Task<(
-        YTLiveChat.Models.Response.LiveChatResponse? Response,
-        string? RawJson
+        YTLiveChat.Models.Response.LiveChatResponse Response,
+        string RawJson
     )> GetLiveChatAsync(
         YTLiveChat.Models.FetchOptions options,
         CancellationToken cancellationToken = default

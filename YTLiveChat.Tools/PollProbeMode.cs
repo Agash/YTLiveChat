@@ -96,7 +96,7 @@ internal static class PollProbeMode
         List<int> timeouts = [];
         while (!ct.IsCancellationRequested)
         {
-            LiveChatResponse? response;
+            LiveChatResponse response;
             try
             {
                 (response, _) = await client.GetLiveChatAsync(options, ct).ConfigureAwait(false);
@@ -105,9 +105,14 @@ internal static class PollProbeMode
             {
                 break;
             }
+            catch (HttpRequestException ex)
+            {
+                Console.WriteLine($"{options.LiveId}: stopped after {polls} polls, {ex.Message}");
+                break;
+            }
 
             Continuation? next =
-                response?.ContinuationContents?.LiveChatContinuation?.Continuations?.FirstOrDefault();
+                response.ContinuationContents?.LiveChatContinuation?.Continuations?.FirstOrDefault();
             string kind =
                 next?.InvalidationContinuationData is not null ? "invalidation"
                 : next?.TimedContinuationData is not null ? "timed"
@@ -115,7 +120,7 @@ internal static class PollProbeMode
             int timeout = next?.InvalidationContinuationData?.TimeoutMs
                 ?? next?.TimedContinuationData?.TimeoutMs
                 ?? 0;
-            int actions = response?.ContinuationContents?.LiveChatContinuation?.Actions?.Count ?? 0;
+            int actions = response.ContinuationContents?.LiveChatContinuation?.Actions?.Count ?? 0;
             (List<YTLiveChat.Contracts.Models.ChatItem> items, string? continuation) =
                 Parser.ParseLiveChatResponse(response);
             long newestAge =

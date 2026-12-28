@@ -133,8 +133,9 @@ public class YTLiveChatServiceTests
             [itemObjectJson],
             nextContinuationAfterPoll
         );
-        LiveChatResponse? liveChatResponseForFirstPoll =
-            JsonSerializer.Deserialize<LiveChatResponse>(responseJsonForFirstPoll);
+        LiveChatResponse liveChatResponseForFirstPoll = UtilityTestData.ReadResponse(
+            responseJsonForFirstPoll
+        );
         Assert.IsNotNull(liveChatResponseForFirstPoll, "Deserialization of mock response failed.");
 
         _ = _mockYtHttpClient
@@ -240,9 +241,9 @@ public class YTLiveChatServiceTests
 
         bool started = false;
         string continuingJson = UtilityTestData.WrapItemsInLiveChatResponse([], continuation);
-        LiveChatResponse? continuing = JsonSerializer.Deserialize<LiveChatResponse>(continuingJson);
+        LiveChatResponse continuing = UtilityTestData.ReadResponse(continuingJson);
         string endedJson = UtilityTestData.EmptyLiveChatResponse();
-        LiveChatResponse? ended = JsonSerializer.Deserialize<LiveChatResponse>(endedJson);
+        LiveChatResponse ended = UtilityTestData.ReadResponse(endedJson);
         _ = _mockYtHttpClient
             .Setup(c => c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() =>
@@ -305,13 +306,9 @@ public class YTLiveChatServiceTests
             .SetupSequence(c =>
                 c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>())
             )
-            .ReturnsAsync(
-                (JsonSerializer.Deserialize<LiveChatResponse>(continuingJson), continuingJson)
-            )
-            .ReturnsAsync(
-                (JsonSerializer.Deserialize<LiveChatResponse>(continuingJson), continuingJson)
-            )
-            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(endedJson), endedJson));
+            .ReturnsAsync((UtilityTestData.ReadResponse(continuingJson), continuingJson))
+            .ReturnsAsync((UtilityTestData.ReadResponse(continuingJson), continuingJson))
+            .ReturnsAsync((UtilityTestData.ReadResponse(endedJson), endedJson));
 
         int lifecycleEvents = 0;
         TaskCompletionSource<ChatStoppedEventArgs> stoppedTcs = new(
@@ -352,8 +349,8 @@ public class YTLiveChatServiceTests
             .SetupSequence(c =>
                 c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>())
             )
-            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(updateJson), updateJson))
-            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(closeJson), closeJson));
+            .ReturnsAsync((UtilityTestData.ReadResponse(updateJson), updateJson))
+            .ReturnsAsync((UtilityTestData.ReadResponse(closeJson), closeJson));
 
         TaskCompletionSource<PollClosedEventArgs> closedTcs = new(
             TaskCreationOptions.RunContinuationsAsynchronously
@@ -392,8 +389,8 @@ public class YTLiveChatServiceTests
             .SetupSequence(c =>
                 c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>())
             )
-            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(firstJson), firstJson))
-            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(laterJson), laterJson));
+            .ReturnsAsync((UtilityTestData.ReadResponse(firstJson), firstJson))
+            .ReturnsAsync((UtilityTestData.ReadResponse(laterJson), laterJson));
 
         List<GiftItem> gifts = [];
         List<int> totals = [];
@@ -459,7 +456,7 @@ public class YTLiveChatServiceTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(topJson), topJson));
+            .ReturnsAsync((UtilityTestData.ReadResponse(topJson), topJson));
         _ = _mockYtHttpClient
             .Setup(c =>
                 c.GetLiveChatAsync(
@@ -467,7 +464,7 @@ public class YTLiveChatServiceTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(allJson), allJson));
+            .ReturnsAsync((UtilityTestData.ReadResponse(allJson), allJson));
 
         int received = 0;
         TaskCompletionSource<ChatStoppedEventArgs> stopped = new(
@@ -529,7 +526,7 @@ public class YTLiveChatServiceTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(topJson), topJson));
+            .ReturnsAsync((UtilityTestData.ReadResponse(topJson), topJson));
         _ = _mockYtHttpClient
             .Setup(c =>
                 c.GetLiveChatAsync(
@@ -537,7 +534,7 @@ public class YTLiveChatServiceTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync((JsonSerializer.Deserialize<LiveChatResponse>(allJson), allJson));
+            .ReturnsAsync((UtilityTestData.ReadResponse(allJson), allJson));
 
         int received = 0;
         TaskCompletionSource<ChatStoppedEventArgs> stopped = new(
@@ -600,9 +597,7 @@ public class YTLiveChatServiceTests
         string itemObjectJson =
             $$"""{ "liveChatTextMessageRenderer": {{itemRendererContentJson}} }""";
         string endedResponseJson = UtilityTestData.StreamEndedResponse(itemObjectJson);
-        LiveChatResponse? endedResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            endedResponseJson
-        );
+        LiveChatResponse endedResponse = UtilityTestData.ReadResponse(endedResponseJson);
         Assert.IsNotNull(endedResponse);
 
         _ = _mockYtHttpClient
@@ -699,9 +694,7 @@ public class YTLiveChatServiceTests
         string itemObjectJson =
             $$"""{ "liveChatTextMessageRenderer": {{itemRendererContentJson}} }""";
         string endedResponseJson = UtilityTestData.StreamEndedResponse(itemObjectJson);
-        LiveChatResponse? endedResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            endedResponseJson
-        );
+        LiveChatResponse endedResponse = UtilityTestData.ReadResponse(endedResponseJson);
         Assert.IsNotNull(endedResponse);
 
         _ = _mockYtHttpClient
@@ -781,9 +774,7 @@ public class YTLiveChatServiceTests
         string itemObjectJson =
             $$"""{ "liveChatTextMessageRenderer": {{itemRendererContentJson}} }""";
         string endedResponseJson = UtilityTestData.StreamEndedResponse(itemObjectJson);
-        LiveChatResponse? endedResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            endedResponseJson
-        );
+        LiveChatResponse endedResponse = UtilityTestData.ReadResponse(endedResponseJson);
         Assert.IsNotNull(endedResponse);
 
         _ = _mockYtHttpClient
@@ -855,9 +846,7 @@ public class YTLiveChatServiceTests
         string continuingJson = UtilityTestData.WrapItemsInLiveChatResponse([], continuation);
         _ = _mockYtHttpClient
             .Setup(c => c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() =>
-                (JsonSerializer.Deserialize<LiveChatResponse>(continuingJson), continuingJson)
-            );
+            .ReturnsAsync(() => (UtilityTestData.ReadResponse(continuingJson), continuingJson));
 
         List<string> pages = [];
         int ended = 0;
@@ -899,9 +888,7 @@ public class YTLiveChatServiceTests
         string itemObjectJson =
             $$"""{ "liveChatTextMessageRenderer": {{TextMessageTestData.SimpleTextMessage1()}} }""";
         string endedResponseJson = UtilityTestData.StreamEndedResponse(itemObjectJson);
-        LiveChatResponse? endedResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            endedResponseJson
-        );
+        LiveChatResponse endedResponse = UtilityTestData.ReadResponse(endedResponseJson);
         Assert.IsNotNull(endedResponse);
 
         _ = _mockYtHttpClient
@@ -951,9 +938,7 @@ public class YTLiveChatServiceTests
         string itemObjectJson =
             $$"""{ "liveChatTextMessageRenderer": {{TextMessageTestData.SimpleTextMessage1()}} }""";
         string endedResponseJson = UtilityTestData.StreamEndedResponse(itemObjectJson);
-        LiveChatResponse? endedResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            endedResponseJson
-        );
+        LiveChatResponse endedResponse = UtilityTestData.ReadResponse(endedResponseJson);
         Assert.IsNotNull(endedResponse);
 
         _ = _mockYtHttpClient
@@ -1179,9 +1164,7 @@ public class YTLiveChatServiceTests
         string itemObjectJson =
             $$"""{ "liveChatTextMessageRenderer": {{itemRendererContentJson}} }""";
         string endedResponseJson = UtilityTestData.StreamEndedResponse(itemObjectJson);
-        LiveChatResponse? endedResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            endedResponseJson
-        );
+        LiveChatResponse endedResponse = UtilityTestData.ReadResponse(endedResponseJson);
         Assert.IsNotNull(endedResponse);
 
         _ = _mockYtHttpClient
@@ -1286,9 +1269,7 @@ public class YTLiveChatServiceTests
             [item1Json],
             continuationAfterFirstPoll
         );
-        LiveChatResponse? liveChatResponse1 = JsonSerializer.Deserialize<LiveChatResponse>(
-            response1Json
-        );
+        LiveChatResponse liveChatResponse1 = UtilityTestData.ReadResponse(response1Json);
         Assert.IsNotNull(liveChatResponse1);
         _mockYtHttpClient
             .Setup(client =>
@@ -1309,9 +1290,7 @@ public class YTLiveChatServiceTests
             [item2Json],
             continuationAfterSecondPoll
         );
-        LiveChatResponse? liveChatResponse2 = JsonSerializer.Deserialize<LiveChatResponse>(
-            response2Json
-        );
+        LiveChatResponse liveChatResponse2 = UtilityTestData.ReadResponse(response2Json);
         Assert.IsNotNull(liveChatResponse2);
         _mockYtHttpClient
             .Setup(client =>
@@ -1376,9 +1355,7 @@ public class YTLiveChatServiceTests
             );
 
         string responseJson = UtilityTestData.StreamEndedResponse(itemObjectJson);
-        LiveChatResponse? liveChatResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            responseJson
-        );
+        LiveChatResponse liveChatResponse = UtilityTestData.ReadResponse(responseJson);
         Assert.IsNotNull(liveChatResponse);
         _ = _mockYtHttpClient
             .Setup(c =>
@@ -1441,9 +1418,7 @@ public class YTLiveChatServiceTests
             [itemObjectJson],
             nextCont
         );
-        LiveChatResponse? liveChatResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            responseJson
-        );
+        LiveChatResponse liveChatResponse = UtilityTestData.ReadResponse(responseJson);
         Assert.IsNotNull(liveChatResponse);
 
         _ = _mockYtHttpClient
@@ -1500,9 +1475,7 @@ public class YTLiveChatServiceTests
             [itemObjectJson],
             nextCont
         );
-        LiveChatResponse? liveChatResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            responseJson
-        );
+        LiveChatResponse liveChatResponse = UtilityTestData.ReadResponse(responseJson);
         Assert.IsNotNull(liveChatResponse);
 
         _ = _mockYtHttpClient
@@ -1572,9 +1545,7 @@ public class YTLiveChatServiceTests
             [addTextActionJson, removeActionJson],
             nextCont
         );
-        LiveChatResponse? liveChatResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            responseJson
-        );
+        LiveChatResponse liveChatResponse = UtilityTestData.ReadResponse(responseJson);
         Assert.IsNotNull(liveChatResponse);
 
         _ = _mockYtHttpClient
@@ -1645,9 +1616,7 @@ public class YTLiveChatServiceTests
             ],
             nextCont
         );
-        LiveChatResponse? liveChatResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            responseJson
-        );
+        LiveChatResponse liveChatResponse = UtilityTestData.ReadResponse(responseJson);
         Assert.IsNotNull(liveChatResponse);
 
         _ = _mockYtHttpClient
@@ -1709,9 +1678,7 @@ public class YTLiveChatServiceTests
         string textItemJson =
             $$"""{ "liveChatTextMessageRenderer": {{TextMessageTestData.SimpleTextMessage1()}} }""";
         string responseJson = UtilityTestData.WrapItemsInLiveChatResponse([textItemJson], nextCont);
-        LiveChatResponse? liveChatResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            responseJson
-        );
+        LiveChatResponse liveChatResponse = UtilityTestData.ReadResponse(responseJson);
         Assert.IsNotNull(liveChatResponse);
 
         _ = _mockYtHttpClient
@@ -1784,32 +1751,74 @@ public class YTLiveChatServiceTests
     }
 
     [TestMethod]
-    public async Task StreamChatItemsAsync_ChatForbidden_ThrowsTheErrorThatStoppedIt()
+    public async Task StreamChatItemsAsync_PollTimesOut_KeepsStreaming()
     {
-        const string LiveId = "StrForbid01";
-        _ = SetUpStream(LiveId, out _);
+        const string LiveId = "StrTimeout1";
+        LiveChatResponse response = SetUpStream(LiveId, out string responseJson);
         _ = _mockYtHttpClient
-            .Setup(c => c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(
-                new HttpRequestException("forbidden", inner: null, HttpStatusCode.Forbidden)
-            );
+            .SetupSequence(c =>
+                c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(new TaskCanceledException("timed out", new TimeoutException()))
+            .ReturnsAsync((response, responseJson));
 
         using CancellationTokenSource timeout = new(
             TimeSpan.FromSeconds(DefaultTestTimeoutSeconds)
         );
-        HttpRequestException error = await Assert.ThrowsExactlyAsync<HttpRequestException>(
-            async () =>
-            {
-                await foreach (
-                    ChatItem _ in _service.StreamChatItemsAsync(
-                        liveId: LiveId,
-                        cancellationToken: timeout.Token
-                    )
-                ) { }
-            }
-        );
+        ChatItem? received = null;
+        await foreach (
+            ChatItem item in _service.StreamChatItemsAsync(
+                liveId: LiveId,
+                cancellationToken: timeout.Token
+            )
+        )
+        {
+            received = item;
+            break;
+        }
 
-        Assert.AreEqual(HttpStatusCode.Forbidden, error.StatusCode);
+        Assert.AreEqual("MSG_ID_SIMPLE_01", received?.Id);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task Start_ContinuousMonitorMode_ProbeFails_KeepsWatchingTheChannel(bool timesOut)
+    {
+        const string Handle = "@monitorfail";
+        const string LiveId = "MonFail0001";
+        _ytLiveChatOptions.EnableContinuousLivestreamMonitor = true;
+        _ytLiveChatOptions.LiveCheckFrequency = 50;
+        LiveChatResponse response = SetUpStream(LiveId, out string responseJson);
+        Exception failure = timesOut
+            ? new TaskCanceledException("timed out", new TimeoutException())
+            : new HttpRequestException("no route to host");
+        _ = _mockYtHttpClient
+            .Setup(c =>
+                c.GetStreamsPageAsync(Handle, It.IsAny<string?>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync("<html></html>");
+        _ = _mockYtHttpClient
+            .SetupSequence(c =>
+                c.GetOptionsAsync(Handle, null, null, It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(failure)
+            .ReturnsAsync(UtilityTestData.GetSampleLivePageHtml(LiveId, "key", "cv", "cont"));
+        _ = _mockYtHttpClient
+            .Setup(c => c.GetLiveChatAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((response, responseJson));
+        TaskCompletionSource<InitialPageLoadedEventArgs> loaded = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        int errors = 0;
+        _service.ErrorOccurred += (_, _) => Interlocked.Increment(ref errors);
+        _service.InitialPageLoaded += (_, e) => _ = loaded.TrySetResult(e);
+
+        _service.Start(handle: Handle);
+
+        InitialPageLoadedEventArgs page = await WaitForTcsResult(loaded, "InitialPageLoaded");
+        Assert.AreEqual(LiveId, page.LiveId);
+        Assert.AreEqual(1, Volatile.Read(ref errors));
     }
 
     [TestMethod]
@@ -1842,9 +1851,7 @@ public class YTLiveChatServiceTests
             [addTextActionJson, removeActionJson],
             nextCont
         );
-        LiveChatResponse? liveChatResponse = JsonSerializer.Deserialize<LiveChatResponse>(
-            responseJson
-        );
+        LiveChatResponse liveChatResponse = UtilityTestData.ReadResponse(responseJson);
         Assert.IsNotNull(liveChatResponse);
 
         _ = _mockYtHttpClient
@@ -1896,7 +1903,7 @@ public class YTLiveChatServiceTests
             ],
             "next"
         );
-        LiveChatResponse? response = JsonSerializer.Deserialize<LiveChatResponse>(responseJson);
+        LiveChatResponse response = UtilityTestData.ReadResponse(responseJson);
         Assert.IsNotNull(response);
         return response;
     }

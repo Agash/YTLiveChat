@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using YTLiveChat.Contracts;
 using YTLiveChat.Helpers;
 using YTLiveChat.Models;
 using YTLiveChat.Models.Response;
@@ -41,118 +43,33 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
     /// </summary>
     /// <param name="options">The fetch options containing API key, context, and continuation token.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    /// <returns>
-    /// A tuple containing the deserialized <see cref="LiveChatResponse"/> and the raw JSON string.
-    /// Returns (null, rawJsonWithError) if an HTTP error (non-2xx) occurs after logging it.
-    /// Returns (null, rawJsonWithError) if JSON deserialization fails after logging it.
-    /// Returns (null, null) for other critical exceptions after logging them.
-    /// </returns>
-    public virtual async Task<(LiveChatResponse? Response, string? RawJson)> GetLiveChatAsync(
+    /// <returns>The deserialized <see cref="LiveChatResponse"/> and the raw JSON it was read from.</returns>
+    /// <exception cref="RateLimitedException">YouTube limits this address (429).</exception>
+    /// <exception cref="HttpRequestException">The request failed or returned a non-success status.</exception>
+    /// <exception cref="JsonException">The answer is not a chat response.</exception>
+    public virtual async Task<(LiveChatResponse Response, string RawJson)> GetLiveChatAsync(
         FetchOptions options,
         CancellationToken cancellationToken = default
     )
     {
-        // HttpClient.BaseAddress is expected to be set (e.g., "https://www.youtube.com")
-        string url =
-            $"/youtubei/v1/live_chat/get_live_chat?key={options.ApiKey}&prettyPrint={PrettyPrintQueryValue}";
-        string? rawJson = null;
-        try
+        LiveChatRequest payload = new()
         {
-            LiveChatRequest payload = new()
-            {
-                Context = new RequestContext
-                {
-                    Client = new ClientInfo
-                    {
-                        ClientVersion = options.ClientVersion,
-                        ClientName = "WEB",
-                        Hl = InterfaceLanguage,
-                    },
-                },
-                Continuation = options.Continuation,
-            };
-            string jsonPayload = JsonSerializer.Serialize(
+            Context = CreateContext(options),
+            Continuation = options.Continuation,
+        };
+        string rawJson = await PostAsync(
+                "live_chat/get_live_chat",
+                options,
                 payload,
-                YTLiveChatJsonSerializerContext.Default.LiveChatRequest
-            );
-            using StringContent content = new(
-                jsonPayload,
-                System.Text.Encoding.UTF8,
-                "application/json"
-            );
-
-            using HttpResponseMessage response = await _httpClient
-                .PostAsync(url, content, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogError(
-                    "HTTP Request Error in GetLiveChatAsync: {StatusCode} - {ReasonPhrase}. URL: {Url}",
-                    response.StatusCode,
-                    response.ReasonPhrase,
-                    url
-                );
-                // Optionally read content for more details if not success
-                // string errorContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                // _logger.LogDebug("Error content: {ErrorContent}", errorContent);
-                response.EnsureSuccessStatusCode(); // This will throw HttpRequestException
-            }
-
-#if NETSTANDARD2_1 || NETSTANDARD2_0
-            rawJson = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-#else
-            rawJson = await response
-                .Content.ReadAsStringAsync(cancellationToken)
-                .ConfigureAwait(false);
-#endif
-            LiveChatResponse? responseObject = JsonSerializer.Deserialize(
-                rawJson,
-                YTLiveChatJsonSerializerContext.Default.LiveChatResponse
-            );
-            return (responseObject, rawJson);
-        }
-        catch (HttpRequestException httpEx)
-        {
-#if NETSTANDARD2_1 || NETSTANDARD2_0
-            // StatusCode not available, log message only
-            _logger.LogError(
-                httpEx,
-                "HTTP Request Error in GetLiveChatAsync: {Message}. URL: {Url}",
-                httpEx.Message,
-                url
-            );
-#else
-            _logger.LogError(
-                httpEx,
-                "HTTP Request Error in GetLiveChatAsync: {StatusCode} - {Message}. URL: {Url}",
-                httpEx.StatusCode,
-                httpEx.Message,
-                url
-            );
-#endif
-            return (null, rawJson); // Return rawJson if available, even on error
-        }
-        catch (JsonException jsonEx)
-        {
-            _logger.LogError(
-                jsonEx,
-                "JSON Deserialization Error in GetLiveChatAsync: {Message}. RawJSON: {RawJSON}",
-                jsonEx.Message,
-                rawJson ?? "N/A"
-            );
-            return (null, rawJson);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogCritical(
-                ex,
-                "Generic Error in GetLiveChatAsync: {Message}. URL: {Url}",
-                ex.Message,
-                url
-            );
-            return (null, rawJson);
-        }
+                YTLiveChatJsonSerializerContext.Default.LiveChatRequest,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        LiveChatResponse response = JsonSerializer.Deserialize(
+            rawJson,
+            YTLiveChatJsonSerializerContext.Default.LiveChatResponse
+        ) ?? throw new JsonException("YouTube answered the chat request with null.");
+        return (response, rawJson);
     }
 
     // The replay page answers older or unknown browsers with an "update your browser" page instead of its data.
@@ -185,19 +102,9 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
         CancellationToken cancellationToken = default
     )
     {
-        string url =
-            $"/youtubei/v1/live_chat/get_live_chat_replay?key={options.ApiKey}&prettyPrint={PrettyPrintQueryValue}";
         ReplayRequest payload = new()
         {
-            Context = new RequestContext
-            {
-                Client = new ClientInfo
-                {
-                    ClientVersion = options.ClientVersion,
-                    ClientName = "WEB",
-                    Hl = InterfaceLanguage,
-                },
-            },
+            Context = CreateContext(options),
             Continuation = options.Continuation,
             CurrentPlayerState = new PlayerState
             {
@@ -206,23 +113,14 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
                 ),
             },
         };
-        using StringContent content = new(
-            JsonSerializer.Serialize(
+        return await PostAsync(
+                "live_chat/get_live_chat_replay",
+                options,
                 payload,
-                YTLiveChatJsonSerializerContext.Default.ReplayRequest
-            ),
-            System.Text.Encoding.UTF8,
-            "application/json"
-        );
-        using HttpResponseMessage response = await _httpClient
-            .PostAsync(url, content, cancellationToken)
+                YTLiveChatJsonSerializerContext.Default.ReplayRequest,
+                cancellationToken
+            )
             .ConfigureAwait(false);
-        _ = response.EnsureSuccessStatusCode();
-#if NETSTANDARD2_1 || NETSTANDARD2_0
-        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-#else
-        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-#endif
     }
 
     /// <summary>
@@ -237,39 +135,20 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
         CancellationToken cancellationToken = default
     )
     {
-        string url =
-            $"/youtubei/v1/updated_metadata?key={options.ApiKey}&prettyPrint={PrettyPrintQueryValue}";
         MetadataRequest payload = new()
         {
-            Context = new RequestContext
-            {
-                Client = new ClientInfo
-                {
-                    ClientVersion = options.ClientVersion,
-                    ClientName = "WEB",
-                    Hl = InterfaceLanguage,
-                },
-            },
+            Context = CreateContext(options),
             VideoId = continuation is null ? options.LiveId : null,
             Continuation = continuation,
         };
-        using StringContent content = new(
-            JsonSerializer.Serialize(
+        return await PostAsync(
+                "updated_metadata",
+                options,
                 payload,
-                YTLiveChatJsonSerializerContext.Default.MetadataRequest
-            ),
-            System.Text.Encoding.UTF8,
-            "application/json"
-        );
-        using HttpResponseMessage response = await _httpClient
-            .PostAsync(url, content, cancellationToken)
+                YTLiveChatJsonSerializerContext.Default.MetadataRequest,
+                cancellationToken
+            )
             .ConfigureAwait(false);
-        _ = response.EnsureSuccessStatusCode();
-#if NETSTANDARD2_1 || NETSTANDARD2_0
-        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-#else
-        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-#endif
     }
 
     /// <summary>
@@ -283,38 +162,19 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
         CancellationToken cancellationToken = default
     )
     {
-        string url =
-            $"/youtubei/v1/player?key={options.ApiKey}&prettyPrint={PrettyPrintQueryValue}";
         PlayerRequest payload = new()
         {
-            Context = new RequestContext
-            {
-                Client = new ClientInfo
-                {
-                    ClientVersion = options.ClientVersion,
-                    ClientName = "WEB",
-                    Hl = InterfaceLanguage,
-                },
-            },
+            Context = CreateContext(options),
             VideoId = options.LiveId,
         };
-        using StringContent content = new(
-            JsonSerializer.Serialize(
+        return await PostAsync(
+                "player",
+                options,
                 payload,
-                YTLiveChatJsonSerializerContext.Default.PlayerRequest
-            ),
-            System.Text.Encoding.UTF8,
-            "application/json"
-        );
-        using HttpResponseMessage response = await _httpClient
-            .PostAsync(url, content, cancellationToken)
+                YTLiveChatJsonSerializerContext.Default.PlayerRequest,
+                cancellationToken
+            )
             .ConfigureAwait(false);
-        _ = response.EnsureSuccessStatusCode();
-#if NETSTANDARD2_1 || NETSTANDARD2_0
-        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-#else
-        return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-#endif
     }
 
     /// <summary>
@@ -407,16 +267,13 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
         return fallbackHtml;
     }
 
-    private async Task<string> GetStringAsync(
-        string urlPath,
-        CancellationToken cancellationToken
-    ) =>
-        // HttpClient.GetStringAsync will combine BaseAddress and urlPath.
-#if NETSTANDARD2_1 || NETSTANDARD2_0
-        await _httpClient.GetStringAsync(urlPath).ConfigureAwait(false);
-#else
-        await _httpClient.GetStringAsync(urlPath, cancellationToken).ConfigureAwait(false);
-#endif
+    private async Task<string> GetStringAsync(string urlPath, CancellationToken cancellationToken)
+    {
+        using HttpResponseMessage response = await _httpClient
+            .GetAsync(urlPath, cancellationToken)
+            .ConfigureAwait(false);
+        return await ReadAsync(response, cancellationToken).ConfigureAwait(false);
+    }
 
     private async Task<string> GetStringStatelessAsync(
         string urlPath,
@@ -457,8 +314,57 @@ public class YTHttpClient(HttpClient httpClient, ILogger<YTHttpClient>? logger =
             .SendAsync(request, cancellationToken)
             .ConfigureAwait(false);
 #endif
-        response.EnsureSuccessStatusCode();
+        return await ReadAsync(response, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static RequestContext CreateContext(FetchOptions options) =>
+        new()
+        {
+            Client = new ClientInfo
+            {
+                ClientVersion = options.ClientVersion,
+                ClientName = "WEB",
+                Hl = InterfaceLanguage,
+            },
+        };
+
+    private async Task<string> PostAsync<TPayload>(
+        string endpoint,
+        FetchOptions options,
+        TPayload payload,
+        JsonTypeInfo<TPayload> payloadType,
+        CancellationToken cancellationToken
+    )
+    {
+        using StringContent content = new(
+            JsonSerializer.Serialize(payload, payloadType),
+            System.Text.Encoding.UTF8,
+            "application/json"
+        );
+        using HttpResponseMessage response = await _httpClient
+            .PostAsync(
+                $"/youtubei/v1/{endpoint}?key={options.ApiKey}&prettyPrint={PrettyPrintQueryValue}",
+                content,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        return await ReadAsync(response, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<string> ReadAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken
+    )
+    {
+        // 429 has no name in netstandard2.0's HttpStatusCode.
+        if ((int)response.StatusCode == 429)
+        {
+            throw new RateLimitedException(response.Headers.RetryAfter);
+        }
+
+        _ = response.EnsureSuccessStatusCode();
 #if NETSTANDARD2_1 || NETSTANDARD2_0
+        cancellationToken.ThrowIfCancellationRequested();
         return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 #else
         return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);

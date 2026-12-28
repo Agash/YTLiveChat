@@ -19,22 +19,18 @@ internal sealed class EntityRecordingClient(
     SchemaRecorder schema
 ) : YTHttpClient(httpClient, NullLogger<YTHttpClient>.Instance)
 {
-    public override async Task<(LiveChatResponse? Response, string? RawJson)> GetLiveChatAsync(
+    public override async Task<(LiveChatResponse Response, string RawJson)> GetLiveChatAsync(
         FetchOptions options,
         CancellationToken cancellationToken = default
     )
     {
-        (LiveChatResponse? response, string? rawJson) = await base.GetLiveChatAsync(
+        (LiveChatResponse response, string rawJson) = await base.GetLiveChatAsync(
                 options,
                 cancellationToken
             )
             .ConfigureAwait(false);
-        if (rawJson is not null)
-        {
-            recorder.Record(tag, options.LiveId, rawJson);
-            schema.Record(rawJson);
-        }
-
+        recorder.Record(tag, options.LiveId, rawJson);
+        schema.Record(rawJson);
         return (response, rawJson);
     }
 }
