@@ -1194,25 +1194,25 @@ public partial class ParserTests
     [TestMethod]
     public void GetOptionsFromLivePage_SignInCheckPage_ReadsLiveIdFromInitialData()
     {
-        // The page YouTube serves behind its sign-in check: the player refuses to play and carries no video details
-        // and the head has no canonical link, while ytInitialData still holds the watch page and its chat.
-        string html = """
-            <html><head>
-            <script>
-            var cfg = {"INNERTUBE_API_KEY":"API_KEY_Z","INNERTUBE_CONTEXT_CLIENT_VERSION":"CLIENT_VERSION_Z"};
-            var ytInitialPlayerResponse = {"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Sign in to confirm you're not a bot"}};
-            </script>
-            <script>
-            var ytInitialData = {"currentVideoEndpoint":{"clickTrackingParams":"x","commandMetadata":{"webCommandMetadata":{"url":"/watch?v=QwErTyUiOp1"}},"watchEndpoint":{"videoId":"QwErTyUiOp1"}},"contents":{"twoColumnWatchNextResults":{"conversationBar":{"liveChatRenderer":{"continuations":[{"reloadContinuationData":{"continuation":"CONT_Z"}}]}}}}};
-            </script>
-            </head><body></body></html>
-            """;
+        // Served to a datacenter address, cut down to the parts the parser reads.
+        string html = WebSnapshotTestData.LoadWebSnapshot("LofiGirl.sign-in-check.2026-12-28.html");
 
         Models.FetchOptions options = Parser.GetOptionsFromLivePage(html);
-        Assert.AreEqual("QwErTyUiOp1", options.LiveId);
-        Assert.AreEqual("API_KEY_Z", options.ApiKey);
-        Assert.AreEqual("CLIENT_VERSION_Z", options.ClientVersion);
-        Assert.AreEqual("CONT_Z", options.Continuation);
+
+        Assert.AreEqual("4t4AQ15yj1M", options.LiveId);
+        Assert.AreEqual("UCSJ4gkVC6NrvII8umztf0Ow", options.ChannelId);
+        Assert.StartsWith("0ofMyAOEARpe", options.Continuation);
+        Assert.IsTrue(Parser.IsActivelyBroadcastingLivePage(html));
+    }
+
+    [TestMethod]
+    public void DetectInaccessibleLiveReason_SignInCheckPageWithoutChat_IsChatDisabled()
+    {
+        string html = WebSnapshotTestData.LoadWebSnapshot(
+            "NASA.sign-in-check-chat-disabled.2026-12-28.html"
+        );
+
+        Assert.AreEqual("chat-disabled", Parser.DetectInaccessibleLiveReason(html));
     }
 
     [TestMethod]

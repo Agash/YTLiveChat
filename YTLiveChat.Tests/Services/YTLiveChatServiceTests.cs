@@ -205,7 +205,9 @@ public class YTLiveChatServiceTests
     }
 
     [TestMethod]
-    public async Task Start_WaitingRoomThatGoesLive_StartsWhenBroadcastingAndEnds()
+    [DataRow("live.rUEyequT3ro.2026-11-17.json", DisplayName = "The player says it is live")]
+    [DataRow("sign-in-check.4t4AQ15yj1M.2026-12-28.json", DisplayName = "The player is refused")]
+    public async Task Start_WaitingRoomThatGoesLive_StartsWhenBroadcastingAndEnds(string livePlayer)
     {
         _ytLiveChatOptions.LiveCheckFrequency = 50;
         string liveId = "WaitRoom001";
@@ -221,7 +223,20 @@ public class YTLiveChatServiceTests
                 c.GetPlayerAsync(It.IsAny<FetchOptions>(), It.IsAny<CancellationToken>())
             )
             .ReturnsAsync(PlayerFixture("waiting.rUEyequT3ro.2026-11-17.json"))
-            .ReturnsAsync(PlayerFixture("live.rUEyequT3ro.2026-11-17.json"));
+            .ReturnsAsync(PlayerFixture(livePlayer));
+        _ = _mockYtHttpClient
+            .Setup(c =>
+                c.GetUpdatedMetadataAsync(
+                    It.IsAny<FetchOptions>(),
+                    null,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                File.ReadAllText(
+                    Path.Combine(AppContext.BaseDirectory, "Metadata", "live.2026-11-17.json")
+                )
+            );
 
         bool started = false;
         string continuingJson = UtilityTestData.WrapItemsInLiveChatResponse([], continuation);

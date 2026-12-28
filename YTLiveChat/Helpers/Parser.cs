@@ -54,9 +54,9 @@ internal static partial class Parser
         return match.Success ? match.Groups[1].Value : null;
     }
 
-    // The canonical link names the page's video. A page served behind YouTube's sign-in check ("confirm you're not
-    // a bot", seen from datacenter addresses) has no canonical link and no player details, but its ytInitialData,
-    // which carries the chat, still names the video it was rendered for (#87).
+    // The canonical link names the page's video. On a page served behind YouTube's sign-in check ("Sign in to confirm
+    // you're not a bot", what datacenter addresses get for a live stream) it reads "undefined" and the player response
+    // is a bare refusal, but ytInitialData, which carries the chat, still names the video it was rendered for (#87).
     private static string? TryExtractLiveId(string raw)
     {
         Match canonicalLinkResult = LiveIdRegex().Match(raw);
@@ -150,6 +150,36 @@ internal static partial class Parser
             return false;
         }
     }
+
+    /// <summary>
+    /// Whether an innertube <c>player</c> response is YouTube's sign-in check, which says nothing about the stream.
+    /// Datacenter addresses get it for live and past streams, while a waiting room is answered in full.
+    /// </summary>
+    public static bool IsSignInCheckPlayerResponse(string json)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            JsonElement root = document.RootElement;
+            return root.TryGetProperty("playabilityStatus", out JsonElement playability)
+                && ReadString(playability, "status") == "LOGIN_REQUIRED"
+                && !root.TryGetProperty("videoDetails", out _);
+        }
+        catch (JsonException)
+        {
+            // An unreadable response says nothing about the stream; the next check asks again.
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Whether stream metadata shows the stream broadcasting. The viewership counts a waiting room as live too, so
+    /// the date text decides: "Started streaming ..." while live, "Scheduled for ..." before and "Streamed live ..."
+    /// after.
+    /// </summary>
+    public static bool IsBroadcastingMetadata(Contracts.Models.StreamMetadataItem metadata) =>
+        metadata.IsLive == true
+        && metadata.DateText?.StartsWith("Started streaming", StringComparison.Ordinal) == true;
 
     /// <summary>
     /// Extracts stream candidates from a channel streams page.
@@ -654,9 +684,20 @@ internal static partial class Parser
             return "members-only";
         }
 
+        // Observed 2026-11-17 on live streams with chat turned off: the conversation bar carries an availability
+        // message ("Chat is disabled for this live stream.") where a live chat has its liveChatRenderer. A members-only
+        // page carries the same message and is caught above.
+        bool isChatDisabled =
+            raw.IndexOf(
+                "\"conversationBarRenderer\":{\"availabilityMessage\"",
+                StringComparison.Ordinal
+            ) >= 0
+            && raw.IndexOf("\"liveChatRenderer\"", StringComparison.Ordinal) < 0;
+
         if (raw.IndexOf("\"status\":\"LOGIN_REQUIRED\"", StringComparison.Ordinal) >= 0)
         {
-            return "login-required";
+            // Behind the sign-in check only the player is refused; signing in would not bring a chat that is off.
+            return isChatDisabled ? "chat-disabled" : "login-required";
         }
 
         if (hasUnplayableStatus)
@@ -669,21 +710,7 @@ internal static partial class Parser
             return "error";
         }
 
-        // Observed 2026-11-17 on live streams with chat turned off: the page is playable (status OK) and the
-        // conversation bar carries an availability message ("Chat is disabled for this live stream.") where a live
-        // chat has its liveChatRenderer. A members-only page carries the same message and is caught above.
-        if (
-            raw.IndexOf(
-                "\"conversationBarRenderer\":{\"availabilityMessage\"",
-                StringComparison.Ordinal
-            ) >= 0
-            && raw.IndexOf("\"liveChatRenderer\"", StringComparison.Ordinal) < 0
-        )
-        {
-            return "chat-disabled";
-        }
-
-        return null;
+        return isChatDisabled ? "chat-disabled" : null;
     }
 
     private static string? ExtractViewCountText(JsonElement videoRenderer)

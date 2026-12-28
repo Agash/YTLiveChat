@@ -75,6 +75,10 @@
 - The live ID is found on a watch page YouTube serves as a sign-in check (seen from datacenter IPs): when the
   canonical link is missing it comes from the page's own video endpoint
   (`ytInitialData.currentVideoEndpoint.watchEndpoint.videoId`). Thanks to @neris (#87).
+- `LivestreamStarted` fires from datacenter IPs when a followed waiting room goes live: YouTube refuses the player
+  request then, and the stream's metadata answers instead.
+- A stream with chat turned off is reported as `chat-disabled` from datacenter IPs as well, where it was
+  `login-required`.
 
 ## 4.2.3 and earlier
 

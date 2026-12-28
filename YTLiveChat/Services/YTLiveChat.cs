@@ -640,20 +640,19 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
         }
 
         _nextBroadcastCheck = now + TimeSpan.FromMilliseconds(LiveCheckFrequencySetting);
-        string playerJson;
+        bool isBroadcasting;
         try
         {
-            playerJson = await _ytHttpClient
-                .GetPlayerAsync(options, cancellationToken)
+            isBroadcasting = await IsBroadcastingAsync(options, cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
             _logger.LogWarning(ex, "Whether {LiveId} is broadcasting could not be read.", liveId);
             return false;
         }
 
-        if (liveId == _activeLiveId && Parser.IsBroadcastingPlayerResponse(playerJson))
+        if (liveId == _activeLiveId && isBroadcasting)
         {
             _logger.LogInformation("Live ID {LiveId} is broadcasting.", liveId);
             AnnounceBroadcast(options);
@@ -673,6 +672,29 @@ public class YTLiveChat : IYTLiveChat // Changed to public for direct instantiat
             )
             .ConfigureAwait(false);
         return live is not null && live != liveId;
+    }
+
+    // To a datacenter address YouTube describes a waiting room but refuses the player of the stream it becomes; the
+    // stream's metadata is answered either way.
+    private async Task<bool> IsBroadcastingAsync(
+        FetchOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        string playerJson = await _ytHttpClient
+            .GetPlayerAsync(options, cancellationToken)
+            .ConfigureAwait(false);
+        if (!Parser.IsSignInCheckPlayerResponse(playerJson))
+        {
+            return Parser.IsBroadcastingPlayerResponse(playerJson);
+        }
+
+        string metadataJson = await _ytHttpClient
+            .GetUpdatedMetadataAsync(options, continuation: null, cancellationToken)
+            .ConfigureAwait(false);
+        return Parser.IsBroadcastingMetadata(
+            Parser.ParseUpdatedMetadata(metadataJson, options.LiveId).Metadata
+        );
     }
 
     private void EndActiveLivestream(string? reason)

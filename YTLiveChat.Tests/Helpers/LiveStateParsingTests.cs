@@ -90,6 +90,39 @@ public class LiveStateParsingTests
     }
 
     [TestMethod]
+    [DataRow("waiting.rUEyequT3ro.2026-11-17.json", false)]
+    [DataRow("live.rUEyequT3ro.2026-11-17.json", false)]
+    [DataRow("sign-in-check.4t4AQ15yj1M.2026-12-28.json", true)]
+    public void IsSignInCheckPlayerResponse_CapturedResponse_TellsARefusalFromAnAnswer(
+        string fileName,
+        bool refused
+    )
+    {
+        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Player", fileName));
+
+        Assert.AreEqual(refused, Parser.IsSignInCheckPlayerResponse(json));
+    }
+
+    [TestMethod]
+    [DataRow("waiting.2026-11-17.json", false)]
+    [DataRow("live.2026-11-17.json", true)]
+    [DataRow("ended.2026-11-17.json", false)]
+    public void IsBroadcastingMetadata_CapturedResponse_MatchesTheStreamState(
+        string fileName,
+        bool broadcasting
+    )
+    {
+        string json = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "Metadata", fileName)
+        );
+
+        Assert.AreEqual(
+            broadcasting,
+            Parser.IsBroadcastingMetadata(Parser.ParseUpdatedMetadata(json, "id").Metadata)
+        );
+    }
+
+    [TestMethod]
     public void DetectInaccessibleLiveReason_ChatTurnedOff_IsChatDisabled()
     {
         // The shape of a live watch page with chat turned off, as served on 2026-11-17.
