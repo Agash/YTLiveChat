@@ -10,6 +10,9 @@ namespace YTLiveChat.Wire;
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     NumberHandling = JsonNumberHandling.AllowReadingFromString,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    // A key twice is no reason to refuse an answer: it would cost every message in it, and what viewers write only
+    // ever arrives as text, never as a key.
+    AllowDuplicateProperties = true,
     // YouTube leaves out and empties fields as it likes, which must not cost the rest of an answer.
     RespectNullableAnnotations = false,
     RespectRequiredConstructorParameters = false
