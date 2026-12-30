@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace YTLiveChat.Tools.Commands;
 
 /// <summary>Lists what is live on many channels and what starts soon.</summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal static class ScheduleCommand
 {
     public static async Task<int> RunAsync(Arguments arguments, CancellationToken cancellationToken)

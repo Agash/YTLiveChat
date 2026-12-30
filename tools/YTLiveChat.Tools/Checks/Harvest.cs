@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using YTLiveChat.Events;
 using YTLiveChat.Tools.Commands;
@@ -8,6 +9,7 @@ namespace YTLiveChat.Tools.Checks;
 /// Follows many chats at once and keeps count of every kind of thing they brought, and of what YouTube sent that the
 /// library raised nothing for.
 /// </summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal sealed class Harvest
 {
     private const int SampleLength = 4000;

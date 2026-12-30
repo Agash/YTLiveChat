@@ -1,8 +1,14 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 namespace YTLiveChat.Tools.Commands;
 
 /// <summary>Writes every answer of YouTube's API to a file, one per line: the endpoint, a tab and the JSON.</summary>
+[SuppressMessage(
+    "Reliability",
+    "CA2000",
+    Justification = "DelegatingHandler disposes the handler it is given."
+)]
 internal sealed class AnswerRecorder(string path)
     : DelegatingHandler(YTLiveChatClient.CreateHandler()),
         IAsyncDisposable

@@ -1,8 +1,15 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace YTLiveChat.Tools.Checks;
 
 /// <summary>Lets some of the requests for the chat fail, as a lost connection does.</summary>
 /// <param name="failFrom">The first request that fails, counted from one.</param>
 /// <param name="failTo">The last request that fails.</param>
+[SuppressMessage(
+    "Reliability",
+    "CA2000",
+    Justification = "DelegatingHandler disposes the handler it is given."
+)]
 internal sealed class FailingHandler(int failFrom, int failTo)
     : DelegatingHandler(YTLiveChatClient.CreateHandler())
 {

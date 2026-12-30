@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using YTLiveChat.Tools.Commands;
 
 namespace YTLiveChat.Tools.Checks;
@@ -8,6 +9,7 @@ namespace YTLiveChat.Tools.Checks;
 /// list, as almost none lasts. The tables are Markdown, and the exit code is the number of failures. A kind that nobody
 /// happened to send is reported and is no failure. <c>--only</c> runs the parts with a text in their name and nothing else.
 /// </summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal static class CheckCommand
 {
     // The slowest check reads two minutes.

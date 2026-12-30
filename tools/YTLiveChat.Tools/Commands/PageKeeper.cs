@@ -1,6 +1,13 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace YTLiveChat.Tools.Commands;
 
 /// <summary>Keeps the last answer.</summary>
+[SuppressMessage(
+    "Reliability",
+    "CA2000",
+    Justification = "DelegatingHandler disposes the handler it is given."
+)]
 internal sealed class PageKeeper() : DelegatingHandler(YTLiveChatClient.CreateHandler())
 {
     public byte[] Last { get; private set; } = [];

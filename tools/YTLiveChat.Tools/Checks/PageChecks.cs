@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using YTLiveChat.Reading;
 using YTLiveChat.Tools.Commands;
 using static YTLiveChat.Tools.Checks.CheckFailedException;
@@ -5,6 +6,7 @@ using static YTLiveChat.Tools.Checks.CheckFailedException;
 namespace YTLiveChat.Tools.Checks;
 
 /// <summary>Checks what is read from pages, without following a chat.</summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal sealed class PageChecks(YTLiveChatClient client, Channels channels)
 {
     public IEnumerable<Check> All =>

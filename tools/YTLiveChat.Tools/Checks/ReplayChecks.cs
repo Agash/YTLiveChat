@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using static YTLiveChat.Tools.Checks.CheckFailedException;
 
 namespace YTLiveChat.Tools.Checks;
 
 /// <summary>Checks the chats of streams that are over.</summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal sealed class ReplayChecks(YTLiveChatClient client)
 {
     private const int Entries = 1000;

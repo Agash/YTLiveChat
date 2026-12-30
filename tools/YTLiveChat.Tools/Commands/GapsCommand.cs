@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using YTLiveChat.Wire;
@@ -8,6 +9,7 @@ namespace YTLiveChat.Tools.Commands;
 /// Follows every key of recorded answers through the library's types and lists the ones they leave out, with how often
 /// each came and a sample. What the record command writes is read, and the lines of a raw action log.
 /// </summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal static class GapsCommand
 {
     private const int SampleLength = 140;

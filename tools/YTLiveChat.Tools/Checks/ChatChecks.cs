@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using YTLiveChat.DependencyInjection;
 using YTLiveChat.Events;
@@ -7,6 +8,7 @@ using static YTLiveChat.Tools.Checks.CheckFailedException;
 namespace YTLiveChat.Tools.Checks;
 
 /// <summary>Checks how chats are found, read and ended.</summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal sealed class ChatChecks(Channels channels)
 {
     private static readonly LiveChatSource _endless = LiveChatSource.FromVideoId(Samples.Endless);

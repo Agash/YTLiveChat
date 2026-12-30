@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using YTLiveChat.Events;
 
 namespace YTLiveChat.Sample;
 
 /// <summary>Writes the events of a chat to the console.</summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal static class ChatPrinter
 {
     public static void Print(StreamDetails? details) =>

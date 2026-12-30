@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace YTLiveChat.Tools.Commands;
 
 /// <summary>Saves pages as the library is served them, as data for tests.</summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal static class PageCommand
 {
     public static async Task<int> RunAsync(Arguments arguments, CancellationToken cancellationToken)

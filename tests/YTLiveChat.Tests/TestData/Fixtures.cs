@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -10,6 +11,11 @@ namespace YTLiveChat.Tests.TestData;
 /// Loads samples of YouTube's pages and answers and wraps parts of them. They have YouTube's shape, reduced to what the
 /// library reads, and made-up contents; the tools project fetches the real ones.
 /// </summary>
+[SuppressMessage(
+    "Design",
+    "MA0045",
+    Justification = "The samples are small files that the tests read before anything else runs."
+)]
 internal static class Fixtures
 {
     /// <summary>Gets the time a test gives readers for entries without one of their own.</summary>

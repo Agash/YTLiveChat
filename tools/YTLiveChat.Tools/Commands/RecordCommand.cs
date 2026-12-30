@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 
@@ -7,6 +8,7 @@ namespace YTLiveChat.Tools.Commands;
 /// Reads chats for a while, saves every answer of YouTube's API for <c>gaps</c>, and prints what happens to the
 /// streams.
 /// </summary>
+[SuppressMessage("Usage", "MA0076", Justification = "The program runs with the invariant culture.")]
 internal static class RecordCommand
 {
     public static async Task<int> RunAsync(Arguments arguments, CancellationToken cancellationToken)
