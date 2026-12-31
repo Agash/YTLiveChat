@@ -122,7 +122,9 @@ internal sealed class LiveChatReader(
         _nextLiveCheck = now + session.Options.LiveCheckInterval;
         try
         {
-            if (!await IsLiveNowAsync(cancellationToken).ConfigureAwait(false))
+            (bool isLive, DateTimeOffset? startedAt) = await ReadLiveStateAsync(cancellationToken)
+                .ConfigureAwait(false);
+            if (!isLive)
             {
                 return await finder
                     .HasOtherLiveStreamAsync(page.VideoId, cancellationToken)
@@ -135,6 +137,7 @@ internal sealed class LiveChatReader(
                 {
                     VideoId = page.VideoId,
                     ChannelId = page.ChannelId,
+                    StartedAt = startedAt,
                 }
             );
         }
@@ -147,14 +150,16 @@ internal sealed class LiveChatReader(
     }
 
     // The player is refused to addresses of data centers once the stream is live; its metadata is not.
-    private async Task<bool> IsLiveNowAsync(CancellationToken cancellationToken)
+    private async Task<(bool IsLive, DateTimeOffset? StartedAt)> ReadLiveStateAsync(
+        CancellationToken cancellationToken
+    )
     {
         PlayerResponse player = await session
             .Innertube.GetPlayerAsync(page.Settings, page.VideoId, cancellationToken)
             .ConfigureAwait(false);
         if (LiveState.IsBroadcasting(player) is { } isLive)
         {
-            return isLive;
+            return (isLive, LiveState.StartedAt(player));
         }
 
         MetadataResponse metadata = await session
@@ -165,6 +170,9 @@ internal sealed class LiveChatReader(
                 cancellationToken
             )
             .ConfigureAwait(false);
-        return LiveState.IsBroadcasting(EntityReader.ReadMetadata(metadata, page.VideoId));
+        return (
+            LiveState.IsBroadcasting(EntityReader.ReadMetadata(metadata, page.VideoId)),
+            StartedAt: null
+        );
     }
 }

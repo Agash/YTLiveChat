@@ -14,6 +14,13 @@ internal static class LiveState
         player?.Microformat?.PlayerMicroformatRenderer?.LiveBroadcastDetails?.IsLiveNow
         ?? (player?.VideoDetails is { } video ? video.IsLive && !video.IsUpcoming : null);
 
+    /// <summary>When the stream the player shows live went live; null when it is not live or the player does not tell.</summary>
+    public static DateTimeOffset? StartedAt(PlayerResponse? player) =>
+        player?.Microformat?.PlayerMicroformatRenderer?.LiveBroadcastDetails
+            is { IsLiveNow: true } live
+            ? live.StartTimestamp
+            : null;
+
     /// <summary>
     /// Whether a watch page shows the stream live; behind the sign-in check it has nothing else that tells.
     /// </summary>

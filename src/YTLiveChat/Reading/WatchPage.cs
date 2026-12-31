@@ -21,6 +21,9 @@ internal sealed record WatchPage
     /// <summary>Gets a value indicating whether the stream is live, as opposed to scheduled or over.</summary>
     public bool IsBroadcasting { get; init; }
 
+    /// <summary>Gets when the live stream went live; null when the page does not tell.</summary>
+    public DateTimeOffset? StartedAt { get; init; }
+
     /// <summary>Reads a page.</summary>
     /// <param name="page">The page's HTML.</param>
     /// <param name="requestedVideo">The video that was asked for, if it was one.</param>
@@ -61,6 +64,7 @@ internal sealed record WatchPage
                     LiveState.IsBroadcasting(document.Player)
                     ?? LiveState.IsBroadcasting(document.PrimaryInfo)
                 ),
+            StartedAt = LiveState.StartedAt(document.Player),
         };
     }
 

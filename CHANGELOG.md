@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `LivestreamStartedEventArgs.StartedAt`: when the stream went live, also for a chat opened during the stream.
+
 ## 5.0.0-dev2
 
 The library is rebuilt around typed models of what YouTube sends. The names changed; what the events tell is the same

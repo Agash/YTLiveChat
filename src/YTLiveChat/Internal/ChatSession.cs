@@ -87,6 +87,7 @@ internal sealed class ChatSession(LiveChatSource source, SessionContext session)
                     {
                         VideoId = page.VideoId,
                         ChannelId = page.ChannelId,
+                        StartedAt = page.StartedAt,
                     }
                 );
             }

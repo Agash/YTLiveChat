@@ -129,6 +129,14 @@ public sealed class EntityReaderTests
         bool? isLive
     ) => Assert.AreEqual(isLive, LiveState.IsBroadcasting(Fixtures.Player(file)));
 
+    [TestMethod]
+    [DataRow("player-waiting.json", false)]
+    [DataRow("player-live.json", true)]
+    [DataRow("player-ended.json", false)]
+    [DataRow("player-sign-in-check.json", false)]
+    public void StartedAt_Player_IsToldOnlyWhileLive(string file, bool isTold) =>
+        Assert.AreEqual(isTold, LiveState.StartedAt(Fixtures.Player(file)) is not null);
+
     private static StreamMetadataItem Metadata(string state) =>
         EntityReader.ReadMetadata(Fixtures.Metadata($"metadata-{state}.json"), "video");
 }
